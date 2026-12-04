@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-04
+
+### Fixed
+- `pm_get_guest` and `pm_get_intake_submission` name `great_guest`, the guest's answer to "Why would you
+  be a great guest on My Ministry Mission?". The intake tool used to call it "bio", so Claude didn't
+  recognise it as that answer when running `/podcast-guest-research`. Podcast Management v3.11.0+ returns
+  the field as `great_guest` on intake submissions too.
+
 ## [1.14.1] - 2026-10-26
 
 ### Changed

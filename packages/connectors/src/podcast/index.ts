@@ -138,7 +138,7 @@ const guestFields = z.object({
   bible_verse: z.string().nullable().optional().describe("The guest's favorite verse."),
   has_topic: z.boolean().optional(),
   topic_details: z.string().nullable().optional().describe(richText),
-  great_guest: z.string().nullable().optional().describe(`Why they'd be a great guest / bio. ${richText}`),
+  great_guest: z.string().nullable().optional().describe(`Their answer to "Why would you be a great guest on My Ministry Mission?" (the intake form's great_guest). ${richText}`),
   faith_journey: z.string().nullable().optional().describe(richText),
   willing_to_share: z.boolean().optional(),
   has_product: z.boolean().optional(),
@@ -370,7 +370,8 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_get_guest",
-    "One guest's full profile: contact info, links, favorite verse, faith journey, topic and product details, " +
+    "One guest's full profile: contact info, links, favorite verse, faith journey, great_guest (their answer to " +
+      "\"Why would you be a great guest on My Ministry Mission?\"), topic and product details, " +
       "research notes, statuses, tags, recordings, notes, production document index, email drafts, and " +
       "guest_stage (workflow stage for their latest recording, with the next step and blockers).",
     z.object({ id }),
@@ -617,8 +618,10 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_get_intake_submission",
-    "One intake submission with everything the applicant entered (bio, faith journey, favorite verse, topic, " +
-      "product, links). Good input for podcast-guest-research.",
+    "One intake submission with everything the applicant entered: great_guest (their answer to \"Why would you " +
+      "be a great guest on My Ministry Mission?\", often written like a bio), faith journey, favorite verse, topic, " +
+      "product, links. Podcast Management before v3.11.0 returns great_guest as `bio`. Good input for " +
+      "podcast-guest-research.",
     z.object({ id }),
     (i, cfg) => client(cfg).getIntakeSubmission(i.id),
   ),
