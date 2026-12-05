@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-05
+
+### Fixed
+- **Family Tree connection failing** (`ERR_SSL_TLSV1_UNRECOGNIZED_NAME`). `docker-compose.yml` pinned
+  `family.gtastic.xyz` to the Docker host (`extra_hosts: host-gateway`), for when Nginx Proxy Manager
+  served Family Tree there. Family Tree is now behind a Cloudflare Tunnel, so the host no longer serves
+  that name and refused the TLS handshake. The override is removed; the name resolves through normal
+  DNS. Redeploy the stack to apply it.
+- When a connected app can't be reached, the error also says which addresses the MCP server resolved its
+  host name to, since split DNS and stale records are the most common cause. A TLS "unrecognized name"
+  refusal (`ERR_SSL_TLSV1_UNRECOGNIZED_NAME`) says the address isn't serving that site, usually because a
+  local DNS record or an `extra_hosts` entry sends the name to a server with no site for it.
+
 ## [1.15.0] - 2026-12-05
 
 ### Fixed

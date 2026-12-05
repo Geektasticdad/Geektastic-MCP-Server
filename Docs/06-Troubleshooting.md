@@ -57,6 +57,12 @@ the cause:
 - **ECONNRESET / TLS handshake / certificate errors**: usually `http://` vs
   `https://` against the wrong port, a reverse proxy dropping the request, or
   a self-signed certificate.
+- **ERR_SSL_TLSV1_UNRECOGNIZED_NAME**: the server at that address doesn't host
+  that site name. This server's DNS is sending the name somewhere other than
+  the public DNS does, typically a local DNS record (Pi-hole, router) pointing
+  at a reverse proxy that has no site for it, or an `extra_hosts` entry in
+  the stack's compose file. The message ends with the addresses the name
+  resolved to; compare them with a public lookup.
 - **timed out**: no answer in 30 seconds. The host is down, or a firewall is
   dropping traffic from this server.
 

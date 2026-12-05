@@ -5,6 +5,9 @@
  * to the server's logger.
  */
 
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
 /** How long one upstream request may take before it's abandoned. */
 export const UPSTREAM_TIMEOUT_MS = 30_000;
 
@@ -119,12 +122,21 @@ function hintFor(code: string | undefined, isTimeout: boolean): string {
     case "EHOSTUNREACH":
     case "ENETUNREACH":
       return "there's no network route from the MCP server to that host.";
+    case "ERR_SSL_TLSV1_UNRECOGNIZED_NAME":
+      return (
+        "the server at that address doesn't host this host name, so it refused the TLS handshake. The MCP server's " +
+        "DNS probably resolves the name to a different server than the public one (a local DNS record pointing at a " +
+        "reverse proxy that has no site for it). Compare the address below with the public DNS answer."
+      );
     case "EPROTO":
     case "ERR_SSL_WRONG_VERSION_NUMBER":
       return "the TLS handshake failed. The base URL may say https:// for a port that only speaks http://.";
     default:
       if (code && (TLS_CODES.has(code) || code.startsWith("CERT_") || code.startsWith("ERR_TLS"))) {
         return "the app's TLS certificate isn't trusted by the MCP server (self-signed, expired, or for another host name).";
+      }
+      if (code?.startsWith("ERR_SSL_")) {
+        return "the TLS handshake failed, so the server at that address may not be the app (check which address the name resolves to).";
       }
       return "";
   }
@@ -142,6 +154,22 @@ export function describeNetworkError(err: unknown): { code: string | undefined; 
     : [root?.code, where].filter(Boolean).join(" ") || root?.message || top?.message || String(err);
   const hint = hintFor(root?.code, isTimeout);
   return { code, text: hint ? `${detail}: ${hint}` : detail };
+}
+
+/**
+ * Which addresses the MCP server resolves the URL's host to, e.g. "family.example.com resolved to
+ * 10.0.0.5". Most connection failures are split DNS or a stale record, so this is the first thing to
+ * compare. Empty for IP-literal hosts or when the lookup itself fails (ENOTFOUND says that already).
+ */
+async function resolvedAddresses(url: string): Promise<string> {
+  try {
+    const host = new URL(url).hostname;
+    if (!host || isIP(host.replace(/^\[|\]$/g, ""))) return "";
+    const found = await lookup(host, { all: true });
+    return found.length ? `${host} resolved to ${found.map((a) => a.address).join(", ")}` : "";
+  } catch {
+    return "";
+  }
 }
 
 /** An HTML error page (proxy, web server, login) becomes its title, not a wall of markup. */
@@ -184,8 +212,10 @@ export async function upstreamJson<T>(
     } catch {
       // keep the raw URL
     }
-    done(undefined, why);
-    throw new UpstreamNetworkError(`${app} unreachable at ${origin} (${why})`, code);
+    const resolved = await resolvedAddresses(url);
+    const text = resolved ? `${why} [${resolved}]` : why;
+    done(undefined, text);
+    throw new UpstreamNetworkError(`${app} unreachable at ${origin} (${text})`, code);
   }
 
   let body: unknown;
