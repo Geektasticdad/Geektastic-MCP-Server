@@ -10,8 +10,7 @@ import { moduleReviewerPrompt } from "./moduleReviewer.js";
  * MCP prompts converting the `dm-campaign-builder` Claude Code skill's six
  * modes into standalone, argument-driven MCP prompts — usable from any MCP
  * client, not just Claude Code, and without that client needing the skill
- * installed. See ROADMAP.md Phase 8 "Campaign Builder prompts" and
- * Tech_Docs/07-Connector-SDK.md "Campaign Builder prompts".
+ * installed. See Tech_Docs/07-Connector-SDK.md "Campaign Builder prompts".
  *
  * Unlike ../prompts.ts's prompts, none of these call the Geektastic Realms
  * REST API — each is a static instructional template (transcribed verbatim

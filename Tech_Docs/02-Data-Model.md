@@ -141,8 +141,8 @@ gained a Tool/Prompt tab instead.
 
 Generic key/value store for global server config. `key` is the primary key,
 `value` is a plain string. **Not currently written or read by any route** —
-present for future use (per `ROADMAP.md`'s "Settings / Profile" page, of which
-only Profile is implemented).
+present for future use: the original design had a global Settings page
+alongside Profile, and only Profile was built.
 
 ## OAuth 2.1 tables
 

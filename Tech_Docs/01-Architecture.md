@@ -131,3 +131,57 @@ build output.
 
 See [Development](09-Development.md) for exact dependency versions per
 package.
+
+## Design decisions
+
+The choices the system was built around. They still hold; change one only
+deliberately, and update this table when you do.
+
+| Area | Decision |
+|---|---|
+| App integration | Each connected app's REST/HTTP API under `/api/v1/*` (Geektastic Realms, Family Tree, Podcast Management), one connector per app |
+| Tech stack | TypeScript full-stack (Node backend + React UI) |
+| MCP transport | Streamable HTTP, so remote clients connect over the network |
+| Storage | PostgreSQL (official container) |
+| Web auth | Multi-user login with roles (admin + member); admins create accounts, no open sign-up |
+| MCP auth | Bearer tokens, hashed at rest: static admin-issued tokens, or OAuth 2.1 access tokens for Claude Desktop/Claude.ai |
+| Web UI scope | Connections and secrets, per-tool and per-prompt enable/disable, activity logs and monitoring, a testing playground, user management |
+| Base images | `node:22-alpine` (multi-stage build), `postgres:16-alpine` |
+
+**Goals**
+- One deployable stack (server container + Postgres) manageable from
+  Portainer.
+- A pluggable connector abstraction: adding an app means adding a connector
+  module (see [Connector SDK](07-Connector-SDK.md)).
+- Secure by default: encrypted secrets at rest, role-based login, hashed MCP
+  tokens.
+- Everything managed from the Web UI, without editing files.
+
+**Non-goals**
+- Multi-tenant organization isolation, SSO, or external identity providers.
+- Building the connected apps' APIs; each app owns its own.
+- Theming or white-labelling; a clean admin dashboard is enough.
+
+## Web UI pages
+
+Routes are defined in `apps/web/src/App.tsx`; the sidebar in
+`apps/web/src/components/Layout.tsx`. Admin-only routes are wrapped in
+`RequireAdmin` (which redirects members to `/`), and the `/api` routes behind
+them are enforced server-side by `requireAdmin` too, so hiding them in the UI
+is not the only guard.
+
+| Route | Page | Who |
+|---|---|---|
+| `/` | Overview: connection health, active token count, prompt call count, recent error rate, recent tool calls | Everyone |
+| `/logs` | Activity: tool and prompt call logs with status and name filters | Everyone |
+| `/playground` | Testing Playground: run any enabled tool or preview any enabled prompt through the same handler path as `/mcp`; `?tool=`, `?mode=prompts&prompt=` select one | Everyone |
+| `/profile` | Change your own password | Everyone |
+| `/connections` | Connection cards and the Add connection form | Admin |
+| `/connections/:id/:tab?` | One connection, with tabs `overview`, `tools` (the tools grid and side panel, `?tool=<name>`), `prompts` (`?prompt=<name>`), `activity`, `settings` | Admin |
+| `/tokens`, `/oauth-clients`, `/users` | MCP tokens, registered OAuth clients, user accounts | Admin |
+| `/login`, `/oauth/consent` | Sign-in, and the OAuth consent screen (outside the sidebar layout) | Anyone / signed-in |
+| `/tools`, `/prompts` | Redirects kept for links from before the connection pages (1.6.3); `/tools?tool=<connectionId>:<name>` opens that tool | Admin |
+
+**Ctrl+K** (`components/CommandPalette.tsx`) searches pages, connections,
+tools and prompts from any page. Admins land on a tool's or prompt's side
+panel; members, who can't open connection pages, land in the Playground.

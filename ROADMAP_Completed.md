@@ -1,9 +1,8 @@
 # Geektastic MCP Server — Completed Roadmap Items
 
 Fully shipped delivery-phase work, moved out of [ROADMAP.md](ROADMAP.md) to keep that
-file focused on what's still open. See ROADMAP.md's "Delivery Phases" intro for the
-running summary of where things stand, and "Delivery Phases — what's next" for
-forward work.
+file focused on what's still open. [CHANGELOG.md](CHANGELOG.md) has the per-release
+detail, and [Tech_Docs](Tech_Docs/README.md) describes how the shipped work is built.
 
 ---
 
@@ -171,9 +170,27 @@ fields, same pattern as 7.1:
       discipline": any list/detail tool *or prompt handler* must have a bounded worst
       case, demonstrated by `gr_session_prep` fetching only the next 1-2 sections
       rather than walking the whole module.
+- [x] **Campaign Builder prompts** ✅ shipped (v1.5.0) — six prompts converting the
+      `dm-campaign-builder` Claude Code skill's modes into MCP prompts usable from any
+      MCP client: `campaign_arc_builder`, `campaign_arc_reviewer`,
+      `campaign_faction_builder`, `campaign_faction_reviewer`,
+      `campaign_module_builder`, `campaign_module_reviewer`. Static instructional
+      templates bundled onto the `geektastic-realms` connector; see
+      [Tech_Docs/07-Connector-SDK.md](Tech_Docs/07-Connector-SDK.md) "Campaign Builder
+      prompts" and [Docs/08-GR-Prompts-Reference.md](Docs/08-GR-Prompts-Reference.md).
 
-The remaining Phase 8 items (Campaign Builder prompts, Resources) are still open —
-see ROADMAP.md.
+The remaining Phase 8 item (Resources) is still open — see ROADMAP.md.
+
+---
+
+### Phase 10 — Operations & multi-connection polish (shipped items)
+
+- [x] **Second connector** ✅ shipped (v1.1.0) — the Geektastic Family Tree connector
+      (`family-tree`) validated the `AppConnector` abstraction against a real second
+      app; a third, Podcast Management (`podcast-management`), followed in v1.8.0. See
+      [Tech_Docs/07-Connector-SDK.md](Tech_Docs/07-Connector-SDK.md).
+
+The remaining Phase 10 items are still open — see ROADMAP.md.
 
 ---
 

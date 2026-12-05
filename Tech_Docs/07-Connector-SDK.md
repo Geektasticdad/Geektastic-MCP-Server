@@ -6,7 +6,7 @@ exist today: **Geektastic Realms** (`src/geektastic/`), **Geektastic
 Family Tree** (`src/family-tree/`), and **Podcast Management**
 (`src/podcast/`) — this doc focuses on the first, which has both tools and
 (as of Phase 8) prompts; Family Tree and Podcast Management contribute
-tools only.
+tools only. Family Tree's specifics are in its own section at the end.
 
 ## The `AppConnector` interface (`src/types.ts`)
 
@@ -305,11 +305,6 @@ settable via `custom_fields`).
   general-purpose API exposure (previously web-app-only via
   `App\Models\ModuleEntryLink`).
 
-### Not yet exposed
-
-Roll Tables exist in Geektastic Realms but have no corresponding tools yet —
-tracked as an open item in `ROADMAP.md`.
-
 ## Prompts (`src/geektastic/prompts.ts`)
 
 `getGeektasticPrompts(): PromptDefinition[]` — wired into
@@ -339,8 +334,8 @@ baked into its text.
 ## Campaign Builder prompts (`src/geektastic/campaign/`)
 
 Six more prompts, converted from the `dm-campaign-builder` Claude Code skill's
-six modes (`D:\github\dm-toolkit\dm-campaign-builder\SKILL.md`) — see
-`ROADMAP.md` Phase 8 "Campaign Builder prompts". `getCampaignBuilderPrompts():
+six modes (`D:\github\dm-toolkit\dm-campaign-builder\SKILL.md`), shipped
+in v1.5.0 (see `ROADMAP_Completed.md` Phase 8). `getCampaignBuilderPrompts():
 PromptDefinition[]` (`campaign/index.ts`) is spread into
 `geektasticRealmsConnector.getPrompts` alongside `getGeektasticPrompts()` in
 `geektastic/index.ts`, rather than living on a new connector — these prompts
@@ -368,3 +363,37 @@ skill's own conditional-activation logic.
 | `campaign_faction_reviewer` | `faction_document` (required); `other_factions`, `world_details` (optional) | Nothing. |
 | `campaign_module_builder` | `campaign_setting`, `party_level`, `party_size`, `module_length`, `tone` (required); `module_title`, `world_details`, `primary_villain`, `hook_preference`, `pc_connections` (optional) | Nothing. |
 | `campaign_module_reviewer` | `module_document` (required); `party_level`, `party_size`, `world_details` (optional) | Nothing. Includes the source skill's villain-offer workflow verbatim (offers to build a villain if none is identifiable in the supplied module, referencing `campaign_module_builder`'s own Villain section format). |
+
+## The Geektastic Family Tree connector (`src/family-tree/`)
+
+The second connector, shipped in v1.1.0. It contributes tools only (no
+prompts). The tool catalog lives in
+[Docs/07-FT-Tools-Reference.md](../Docs/07-FT-Tools-Reference.md); this
+section covers what that user-facing reference doesn't.
+
+- **Config:** `{ baseUrl, apiKey }`, like Geektastic Realms. `baseUrl` is the
+  instance's root origin; `FamilyTreeClient` prepends `/api/v1` itself.
+- **Auth model:** `apiKey` is a per-user token (prefix `gtk_`) from the
+  Family Tree's API Tokens panel, which is admin-only there as of Family Tree
+  v0.25.0. The token acts *as that user*, with their own role on each tree
+  (viewer/contributor/editor/admin) *and* the token's own access level:
+  - writes need at least editor role on the tree;
+  - a token created read-only (the recommended scope for this connector) or
+    an expired one gets `403` on every write;
+  - for viewer/contributor-role tokens, a living person's private details are
+    redacted (Family Tree v0.22.0).
+- **Tree scoping:** almost every call is under `/trees/{treeId}/...`, so most
+  tools take a `tree_id`; `ft_list_trees` is the starting point.
+- **`healthCheck`:** lists trees and reports "N trees accessible", which also
+  confirms the token can see at least the trees you expect.
+- **Media is metadata only.** `ft_list_media` / `ft_get_media` /
+  `ft_delete_media`, plus face tags. Uploading or replacing a file is
+  `multipart/form-data` on the Family Tree side and stays a web-app-only
+  action.
+- **Version gates:** some tools and fields need a newer Family Tree (face
+  tags, research-task links and the search log need v2.1.0+). Their
+  descriptions say so; the other tools keep working against older versions.
+- **Grouping:** several tool names don't follow the
+  `<prefix>_<verb>_<thing>` pattern, so `CATEGORY_OVERRIDES` in
+  `toolMeta.ts` files them into the right Tools-grid rows (see "Tool grouping
+  and access" above).

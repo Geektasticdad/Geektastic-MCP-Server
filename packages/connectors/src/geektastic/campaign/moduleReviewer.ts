@@ -6,7 +6,7 @@ import { optionalArg, renderInputs, requireArg, userMessage } from "./helpers.js
  * "Module Reviewer" mode — see D:\github\dm-toolkit\dm-campaign-builder\SKILL.md.
  * No live Geektastic Realms data is read; this is a static instructional
  * template (transcribed verbatim from that skill) plus the user's argument
- * values interpolated in. See ROADMAP.md Phase 8 "Campaign Builder prompts".
+ * values interpolated in. See Tech_Docs/07-Connector-SDK.md "Campaign Builder prompts".
  *
  * Includes the source skill's villain-offer workflow: if no primary
  * antagonist is identifiable in the supplied module, the model is instructed

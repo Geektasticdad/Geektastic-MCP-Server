@@ -89,8 +89,8 @@ everywhere).
 
 ## Known gaps
 
-Carried over verbatim from `README.md`/`ROADMAP.md` — check those files
-directly for the current status, as this list can go stale:
+The fixes for these are open items in `ROADMAP.md` Phase 9 — check there
+for current status, as this list can go stale:
 
 - **No tracked Prisma migration history.** `apps/server/prisma/migrations/`
   doesn't exist; the container runs `prisma db push --accept-data-loss`
@@ -101,8 +101,9 @@ directly for the current status, as this list can go stale:
   deploy` (already a defined script: `prisma:migrate:deploy`).
 - **No automated tests.** No test runner is configured in any package. Auth,
   CSRF, rate limiting, the OAuth flow, and every connector tool are currently
-  verified only by manual walkthroughs (`ROADMAP.md`'s "Verification"
-  section) and `scripts/verify-oauth.sh`.
+  verified only by the manual walkthrough in
+  [Deployment](08-Deployment.md#verifying-a-deployment-end-to-end) and
+  `scripts/verify-oauth.sh`.
 - **No linter configured**, despite `pnpm lint` existing as a script (it's a
   no-op echo in every package currently).
 - **A full security review of secret handling has not been completed** — see
