@@ -151,9 +151,33 @@ check) is suitable as the proxy's upstream health check.
 
 ## Verifying a deployment end-to-end
 
-`ROADMAP.md`'s "Verification (end-to-end)" section is the authoritative
-manual checklist (stack up → users/roles → connection → token/client → tool
-call → toggle → playground → repeat on Portainer). `scripts/verify-oauth.sh
+The manual smoke test. Run it after any deployment change, and in full
+against a new Portainer stack.
+
+1. **Stack up:** `docker compose up -d`; the UI loads, `/health` returns
+   `{ ok: true }`, and Postgres data survives a container restart.
+2. **Users & roles:** log in as the bootstrap admin; create a second admin
+   and a member. Confirm the member is forced to change their password on
+   first login, sees only Overview, Activity, Testing Playground and Profile
+   in the sidebar, and gets `403` calling an admin `/api` route directly.
+   Disable a user and confirm they can no longer log in.
+3. **Connection:** as admin, add a connection with real API credentials; on
+   its **Overview** tab, **Test now** succeeds, and the main Overview page
+   shows it Healthy.
+4. **Token + client:** create an MCP token and connect a client, e.g.
+   `claude mcp add --transport http geektastic https://<host>/mcp --header "Authorization: Bearer <token>"`;
+   list tools and confirm the connection's tools appear.
+5. **Tool call:** invoke a tool (e.g. `gr_search_statblocks`); check the
+   result, a matching entry on the **Activity** page, and the call under
+   **Recent calls** in that tool's side panel.
+6. **Toggle:** turn the tool off on the connection's **Tools** tab; confirm
+   it disappears from the client's tool list.
+7. **Playground:** run the same tool from the **Testing Playground**; confirm
+   an identical result and a new Activity entry.
+8. **Portainer:** import `docker-compose.yml` as a Stack, set the env vars,
+   deploy, and repeat steps 1–4 on the deployed instance.
+
+`scripts/verify-oauth.sh
 <host> <admin-username> <admin-password>` automates a curl-based walk through
 the full OAuth flow (DCR → authorize → consent → token exchange → `/mcp` call
 → refresh rotation) against a real running deployment, useful for sanity-

@@ -14,8 +14,8 @@ and is architected so additional applications can be plugged in over time.
 - **Web UI:** connections & secrets, per-tool enable/disable, logs & monitoring, tool
   testing playground, user management
 
-See **[ROADMAP.md](ROADMAP.md)** for the full architecture, data model, and phased
-delivery plan.
+See **[Tech_Docs](Tech_Docs/README.md)** for the architecture, design decisions,
+and data model, and **[ROADMAP.md](ROADMAP.md)** for what's planned next.
 
 ## Documentation
 
@@ -49,7 +49,9 @@ fix). Three connectors are implemented:
   (the podcast AI skills' saved outputs), plus the assembled series context
   log. No delete tools. See [Docs/10-PM-Tools-Reference.md](Docs/10-PM-Tools-Reference.md).
 
-See **[ROADMAP.md](ROADMAP.md)** for the full architecture and tool lists.
+See **[Tech_Docs/07-Connector-SDK.md](Tech_Docs/07-Connector-SDK.md)** for how the
+connectors are built, and the tool references in [Docs](Docs/README.md) for the full
+tool lists.
 
 ## Repository layout
 
@@ -144,6 +146,5 @@ account.
 - **No automated tests yet.** Planned alongside the migration work — see Phase 9 in
   [ROADMAP.md](ROADMAP.md).
 
-Forward plans (new tools tracking the Geektastic Realms API, MCP prompts/resources,
-hardening, per-token scoping) are in **[ROADMAP.md](ROADMAP.md)** under
-"Delivery Phases — what's next".
+Forward plans (MCP resources, engineering hardening, per-token scoping, usage
+analytics, log retention) are in **[ROADMAP.md](ROADMAP.md)**.

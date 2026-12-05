@@ -4,8 +4,7 @@ import { GeektasticRealmsClient, parseConfig, type GrSessionSummary, type GrStat
 /**
  * MCP prompts for Geektastic Realms — DM-workflow templates that actively
  * fetch bounded context via the same REST client the tools use, then hand the
- * model a concrete task. See Tech_Docs/07-Connector-SDK.md "Prompts" and
- * ROADMAP.md Phase 8.
+ * model a concrete task. See Tech_Docs/07-Connector-SDK.md "Prompts".
  */
 
 function client(cfg: ConnectorConfig): GeektasticRealmsClient {

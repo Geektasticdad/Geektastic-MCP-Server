@@ -127,9 +127,10 @@ both enables secure cookies (above) and sets Express's `trust proxy` setting.
 
 ## Known gaps / things not yet done
 
-Per `ROADMAP.md`'s Phase 6 status: **a full security review of secret
-handling has not been completed**, and **no automated tests exist** (auth
-flows, CSRF, rate limits, and the OAuth flow are all currently unverified by
-CI — only by the manual walkthroughs in `ROADMAP.md`'s "Verification"
-section and `scripts/verify-oauth.sh`). Treat this document as a description
-of the implemented design, not a completed audit.
+**A full security review of secret handling has not been completed**, and
+**no automated tests exist** (auth flows, CSRF, rate limits, and the OAuth
+flow are all currently unverified by CI — only by the manual walkthrough in
+[Deployment → Verifying a deployment end-to-end](08-Deployment.md#verifying-a-deployment-end-to-end)
+and `scripts/verify-oauth.sh`). Both are open items in `ROADMAP.md` Phase 9.
+Treat this document as a description of the implemented design, not a
+completed audit.
