@@ -1,4 +1,5 @@
 import type { ConnectorConfig } from "../types.js";
+import { upstreamJson } from "../http.js";
 
 export interface FamilyTreeConfig {
   /** Origin/root of the Family Tree instance, e.g. https://tree.example.com (no path). */
@@ -36,33 +37,24 @@ export interface FtListMeta {
 export class FamilyTreeClient {
   constructor(private readonly cfg: FamilyTreeConfig) {}
 
-  private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.cfg.baseUrl}/api/v1${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.cfg.apiKey}`,
-        ...(init?.headers ?? {}),
+  private request<T>(path: string, init?: RequestInit): Promise<T> {
+    return upstreamJson<T>(
+      "Family Tree",
+      `${this.cfg.baseUrl}/api/v1${path}`,
+      {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${this.cfg.apiKey}`,
+          ...(init?.headers ?? {}),
+        },
       },
-    });
-
-    const text = await res.text();
-    let body: unknown;
-    try {
-      body = text ? JSON.parse(text) : undefined;
-    } catch {
-      body = undefined;
-    }
-
-    if (!res.ok) {
-      const message =
+      (_status, body, text, statusText) =>
         body && typeof body === "object" && "error" in (body as FtErrorBody)
           ? (body as FtErrorBody).error
-          : text.slice(0, 500) || res.statusText;
-      throw new Error(`Family Tree API ${res.status}: ${message}`);
-    }
-
-    return body as T;
+          : text.slice(0, 500) || statusText,
+    );
   }
 
   private get<T>(path: string): Promise<T> {

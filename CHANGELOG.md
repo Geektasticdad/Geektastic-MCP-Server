@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-05
+
+### Fixed
+- **"fetch failed" with no reason.** When a connection's app couldn't be reached (the Family Tree
+  connection, most recently), every health check and tool call said only `fetch failed`: Node hides the
+  real cause. Connector requests now name it, with a hint, e.g. "Family Tree unreachable at
+  https://… (ECONNREFUSED 10.0.0.5:8995: nothing is accepting connections there. Is the app running,
+  and is the port in the base URL right?)". DNS failures, refused and reset connections, TLS
+  certificate problems and timeouts each get their own explanation. The message shows in the
+  connection's health detail, the tool result Claude sees, and the Activity log.
+- Connector requests time out after 30 seconds instead of waiting indefinitely.
+- A 2xx response that isn't JSON (a login or proxy page) is reported as a wrong base URL instead of
+  an empty result (Family Tree's health check used to call that "0 trees accessible"). An HTML error
+  page is shortened to its title.
+- A failure to write the tool or prompt call log no longer fails the call itself.
+
+### Added
+- **Server log.** The server now logs to stdout/stderr (`docker logs`, Portainer) and keeps the last
+  500 lines for **Activity → Server Log** (admins; also on each connection's Activity tab, filtered to
+  that connection). It records failed health checks and recoveries, requests to connected apps that
+  failed (with the cause) or returned 401/403/5xx, failed tool and prompt calls, startup, and
+  unhandled errors. Each line names the connection it was for. `LOG_LEVEL` (`debug`, `info`, `warn`,
+  `error`; default `info`) sets the detail: `debug` also logs every successful upstream request.
+  Query strings, tokens and tool arguments are never logged. See Tech_Docs/08-Deployment.md → Logging.
+- **Podcast Management v3.13–v3.15 support:**
+  - `pm_decide_guest_application`: approve, decline or reopen one of a guest's intake applications,
+    with a note. The app updates the guest's statuses and standing; no email is sent.
+  - `pm_list_guests` filters by `standing` and `pending_application` (the intake queue), and lists
+    each guest's `standing` and `pending_applications`.
+  - `custom_fields` on the create and update tools for guests, recordings, episodes and series
+    (Podcast Management v3.14.0+).
+
+### Changed
+- `pm_get_guest`, `pm_get_episode`, `pm_get_series`, `pm_get_recording`, `pm_list_lookups` and
+  `pm_get_pipeline` describe what Podcast Management now returns: guest `standing` and `applications`
+  (with the intake form's name), `custom_fields` and their definitions, status `system_key`s, and
+  `intake_pending` items as applications with a `guest_id`.
+- `pm_update_guest` and `pm_create_guest` explain that Pending Approval and Declined can't be set
+  (they follow the guest's applications) and that intake applicants are already guests.
+- `pm_list_intake_submissions` and `pm_get_intake_submission` are marked deprecated, pointing to
+  `pm_list_guests` / `pm_get_guest`. They still work: the podcast-producer skill calls them, and
+  Podcast Management keeps the endpoints until nothing does.
+
 ## [1.14.2] - 2026-12-04
 
 ### Fixed

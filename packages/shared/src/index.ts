@@ -136,6 +136,21 @@ export interface PromptCallLogEntry {
   createdAt: string;
 }
 
+export type ServerLogLevel = "debug" | "info" | "warn" | "error";
+
+/** One line of the server's own log (also written to stdout), kept in memory for the Web UI. */
+export interface ServerLogEntry {
+  id: number;
+  at: string;
+  level: ServerLogLevel;
+  /** Where it came from: "upstream" (a connector's request to its app), "health", "tool", "prompt", "server". */
+  scope: string;
+  message: string;
+  connectionId: string | null;
+  connectionName: string | null;
+  details: Record<string, string | number | boolean | null>;
+}
+
 export interface ToolResult {
   [key: string]: unknown;
   content: Array<{ type: "text"; text: string }>;

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
-import { requireAuth } from "../auth/middleware.js";
+import { requireAdmin, requireAuth } from "../auth/middleware.js";
+import { recentLogEntries } from "../logging/logger.js";
 import type { ToolCallLogEntry } from "@geektastic/shared";
 
 export const logsRouter = Router();
@@ -45,4 +46,25 @@ logsRouter.get("/", async (req, res) => {
   }));
 
   res.json({ logs, nextCursor: rows.length === limit ? rows[rows.length - 1]?.id : null });
+});
+
+const serverLogQuerySchema = z.object({
+  level: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  connectionId: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
+/**
+ * The server's own recent log (health checks, failed upstream requests, failed
+ * calls, startup), newest first. In memory only, so it starts empty after a
+ * restart; `docker logs` has the same lines. Admin only: it names hosts.
+ */
+logsRouter.get("/server", requireAdmin, (req, res) => {
+  const parsed = serverLogQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { level, connectionId, limit } = parsed.data;
+  res.json({ entries: recentLogEntries({ minLevel: level, connectionId, limit }) });
 });

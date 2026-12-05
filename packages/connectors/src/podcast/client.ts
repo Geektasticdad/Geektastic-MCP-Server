@@ -1,4 +1,5 @@
 import type { ConnectorConfig } from "../types.js";
+import { upstreamJson } from "../http.js";
 
 export interface PodcastConfig {
   /** Origin of the Podcast Management app, e.g. https://podcast.example.com (no path). */
@@ -37,34 +38,28 @@ export class PodcastClient {
   constructor(private readonly cfg: PodcastConfig) {}
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.cfg.baseUrl}/api/v1${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${this.cfg.apiKey}`,
-        ...(init?.headers ?? {}),
+    const body = await upstreamJson<T | undefined>(
+      "Podcast Management",
+      `${this.cfg.baseUrl}/api/v1${path}`,
+      {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${this.cfg.apiKey}`,
+          ...(init?.headers ?? {}),
+        },
       },
-    });
-
-    const text = await res.text();
-    let body: unknown;
-    try {
-      body = text ? JSON.parse(text) : undefined;
-    } catch {
-      body = undefined;
-    }
-
-    if (!res.ok) {
-      const err = body && typeof body === "object" ? (body as { error?: string; fields?: unknown }) : undefined;
-      const fields = err?.fields ? ` ${JSON.stringify(err.fields)}` : "";
-      const message = err?.error ? `${err.error}${fields}` : text.slice(0, 500) || res.statusText;
-      throw new Error(`Podcast Management API ${res.status}: ${message}`);
-    }
+      (_status, body, text, statusText) => {
+        const err = body && typeof body === "object" ? (body as { error?: string; fields?: unknown }) : undefined;
+        const fields = err?.fields ? ` ${JSON.stringify(err.fields)}` : "";
+        return err?.error ? `${err.error}${fields}` : text.slice(0, 500) || statusText;
+      },
+    );
     if (body === undefined) {
-      throw new Error(`Podcast Management API returned a non-JSON response (${res.status}). Check the base URL.`);
+      throw new Error("Podcast Management API returned an empty response. Check the base URL.");
     }
-    return body as T;
+    return body;
   }
 
   private get<T>(path: string, params?: Record<string, unknown>): Promise<T> {
@@ -161,6 +156,11 @@ export class PodcastClient {
     return this.patch(`/guests/${id}`, changes);
   }
 
+  /** Podcast Management v3.13.0+. Records the decision only; the app never emails from the API. */
+  decideGuestApplication(guestId: number, applicationId: number, decision: Record<string, unknown>): Promise<PmRecord> {
+    return this.post(`/guests/${guestId}/applications/${applicationId}/decision`, decision);
+  }
+
   // --- Recordings ---------------------------------------------------------------
 
   listRecordings(params: Record<string, unknown>): Promise<PmList> {
@@ -243,7 +243,7 @@ export class PodcastClient {
     return this.post("/episode-themes", { items });
   }
 
-  // --- Guest intake submissions (read-only) -------------------------------------
+  // --- Guest intake submissions (read-only; deprecated in Podcast Management v3.13.0) ---
 
   listIntakeSubmissions(params: Record<string, unknown>): Promise<PmList> {
     return this.get("/intake-submissions", params);

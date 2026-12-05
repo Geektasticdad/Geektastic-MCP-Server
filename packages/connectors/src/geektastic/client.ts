@@ -1,4 +1,5 @@
 import type { ConnectorConfig } from "../types.js";
+import { upstreamJson } from "../http.js";
 
 export interface GeektasticConfig {
   /** Origin/root of the Geektastic Realms instance, e.g. https://realms.example.com (no path). */
@@ -494,33 +495,24 @@ export interface GrHistoryEventDetail {
 export class GeektasticRealmsClient {
   constructor(private readonly cfg: GeektasticConfig) {}
 
-  private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.cfg.baseUrl}/api/v1${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.cfg.apiKey}`,
-        ...(init?.headers ?? {}),
+  private request<T>(path: string, init?: RequestInit): Promise<T> {
+    return upstreamJson<T>(
+      "Geektastic Realms",
+      `${this.cfg.baseUrl}/api/v1${path}`,
+      {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${this.cfg.apiKey}`,
+          ...(init?.headers ?? {}),
+        },
       },
-    });
-
-    const text = await res.text();
-    let body: unknown;
-    try {
-      body = text ? JSON.parse(text) : undefined;
-    } catch {
-      body = undefined;
-    }
-
-    if (!res.ok) {
-      const message =
+      (_status, body, text, statusText) =>
         body && typeof body === "object" && "error" in (body as GrErrorBody)
           ? (body as GrErrorBody).error
-          : text.slice(0, 500) || res.statusText;
-      throw new Error(`Geektastic Realms API ${res.status}: ${message}`);
-    }
-
-    return body as T;
+          : text.slice(0, 500) || statusText,
+    );
   }
 
   ping(): Promise<GrPingResponse> {

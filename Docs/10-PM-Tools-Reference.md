@@ -20,9 +20,15 @@ An admin can enable or disable each tool individually under **Tools** (see
 3. The dashboard health check shows the app version, token access, and user.
    You can also call `pm_get_me`.
 
-**What the API can't do:** delete episodes, series, guests, or recordings;
-accept or reject guest intake submissions; or send email. Those stay in the
-app on purpose.
+**What the API can't do:** delete episodes, series, guests, or recordings, or
+send email (deciding a guest application records the decision but never sends
+the decision email). Those stay in the app on purpose.
+
+**Custom fields** (Podcast Management v3.14.0+): guests, recordings, episodes
+and series have `custom_fields`, an object of field key → value. The create
+and update tools take `custom_fields` with only the keys to change (`null`
+clears one). `pm_list_lookups` lists each area's fields (key, type, choices,
+required). Image fields can only be set in the app.
 
 **Clearing a field:** update tools change only the fields you send. Send
 `null` to clear an optional field (for example `"series_id": null` removes an
@@ -87,10 +93,16 @@ Example: link episode 42 to recording 17 and schedule it.
 
 | Tool | What it does |
 |---|---|
-| `pm_list_guests` | List guests by last name. Filters: `q` (name or email), `status_id`. |
-| `pm_get_guest` | Full profile: contact info, links, favorite verse, faith journey, topic and product details, research notes, statuses, tags, recordings, notes, documents, email drafts, and `guest_stage` (workflow stage, next step, blockers). |
-| `pm_create_guest` | Create a guest (`first_name`, `last_name`, `email` required). |
-| `pm_update_guest` | Change any profile field. `status_ids`, `tag_ids`, and `other_links` replace the whole list. |
+| `pm_list_guests` | List guests by last name, each with `standing` and `pending_applications`. Filters: `q` (name or email), `status_id`, `standing` (`approved`, `pending`, `declined`), `pending_application` (guests with an application waiting for a decision: the intake queue). |
+| `pm_get_guest` | Full profile: contact info, links, favorite verse, faith journey, topic and product details, research notes, statuses, tags, custom fields, recordings, notes, documents, email drafts, `guest_stage` (workflow stage, next step, blockers), `standing`, and `applications` (each with its form, decision, note and the answers as submitted). |
+| `pm_create_guest` | Create a guest (`first_name`, `last_name`, `email` required). Intake applicants are already guests. |
+| `pm_update_guest` | Change any profile field. `status_ids`, `tag_ids`, and `other_links` replace the whole list. Pending Approval and Declined can't be set: they follow the guest's applications. |
+| `pm_decide_guest_application` | Approve, decline, or reopen (`pending`) one of a guest's applications, with an optional note. Updates the guest's statuses and standing. Sends no email. |
+
+**Standing** (Podcast Management v3.13.0+): every intake application is on a
+guest record. A guest is `approved` if any application is approved (or they
+have none), `pending` if one is waiting and none is approved, and `declined`
+only when every application is declined.
 
 ## Recordings
 
@@ -153,9 +165,15 @@ edits it, and sends it. Sending marks the draft sent and logs it.
 | `pm_get_email_draft` | One draft with its body. |
 | `pm_list_email_templates` | Jason's saved email templates and the available merge tags, to start a draft from his own wording. |
 
-## Guest intake submissions (read-only)
+## Guest intake submissions (read-only, deprecated)
+
+Since Podcast Management v3.13.0, applications live on guest records: use
+`pm_list_guests` with `pending_application` and `pm_get_guest`'s
+`applications`. These two tools stay for the podcast-producer skill, which
+still calls them; the app will remove the endpoints once nothing does. Ids are
+application ids, and each item has its `guest_id`.
 
 | Tool | What it does |
 |---|---|
-| `pm_list_intake_submissions` | Submissions from the public guest intake form. Filter: `status` (`pending`, `accepted`, `rejected`). |
-| `pm_get_intake_submission` | Everything the applicant entered. Good input for the podcast-guest-research skill. |
+| `pm_list_intake_submissions` | Applications in the old submission shape. Filter: `status` (`pending`, `accepted` = approved, `rejected` = declined). |
+| `pm_get_intake_submission` | Everything the applicant entered, plus `guest_id` and `admin_notes` (the decision note). Good input for the podcast-guest-research skill. |

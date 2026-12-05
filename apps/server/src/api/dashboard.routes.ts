@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { requireAuth } from "../auth/middleware.js";
-import { decryptSecret } from "../crypto/secrets.js";
+import { checkConnectionHealth } from "../connections/health.js";
 import { getConnector } from "@geektastic/connectors";
 
 export const dashboardRouter = Router();
@@ -21,19 +21,8 @@ dashboardRouter.get("/summary", async (_req, res) => {
       if (!connector || !row.enabled) {
         return { id: row.id, name: row.name, enabled: row.enabled, ok: false, detail: "disabled" };
       }
-      try {
-        const credentials = decryptSecret<Record<string, unknown>>(row.encryptedCredentials);
-        const health = await connector.healthCheck({ baseUrl: row.baseUrl, ...credentials });
-        return { id: row.id, name: row.name, enabled: row.enabled, ...health };
-      } catch (err) {
-        return {
-          id: row.id,
-          name: row.name,
-          enabled: row.enabled,
-          ok: false,
-          detail: err instanceof Error ? err.message : String(err),
-        };
-      }
+      const health = await checkConnectionHealth(row, "background");
+      return { id: row.id, name: row.name, enabled: row.enabled, ...health };
     }),
   );
 

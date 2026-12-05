@@ -8,11 +8,13 @@ import { apiRouter } from "./api/router.js";
 import { mcpRouter } from "./mcp/http.js";
 import { wellKnownRouter } from "./oauth/wellKnown.routes.js";
 import { oauthRouter } from "./oauth/router.js";
+import { installProcessLogging, log } from "./logging/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "..", "public");
 
 async function main() {
+  installProcessLogging();
   await bootstrapAdmin();
 
   const app = express();
@@ -53,7 +55,7 @@ async function main() {
   });
 
   app.listen(env.PORT, () => {
-    console.log(`Geektastic MCP Server listening on port ${env.PORT}`);
+    log.info("server", `Geektastic MCP Server listening on port ${env.PORT}`, { logLevel: env.LOG_LEVEL });
   });
 }
 

@@ -22,6 +22,8 @@ const schema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
+  // debug also logs every successful upstream request a connector makes.
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
 export const env = schema.parse(process.env);

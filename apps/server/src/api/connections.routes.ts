@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { requireAdmin, requireCsrf } from "../auth/middleware.js";
 import { encryptCredentials } from "../connections/service.js";
 import { decryptSecret } from "../crypto/secrets.js";
+import { checkConnectionHealth } from "../connections/health.js";
 import { getConnector, listConnectors } from "@geektastic/connectors";
 import type { AppConnectionSummary } from "@geektastic/shared";
 
@@ -21,15 +22,7 @@ type ConnectionRow = NonNullable<Awaited<ReturnType<typeof prisma.appConnection.
 /** Summary plus a live health check — not cheap, it calls the connected app. */
 async function toSummary(row: ConnectionRow): Promise<AppConnectionSummary> {
   const connector = getConnector(row.appType);
-  let health: AppConnectionSummary["health"];
-  if (connector) {
-    try {
-      const credentials = decryptSecret<Record<string, unknown>>(row.encryptedCredentials);
-      health = await connector.healthCheck({ baseUrl: row.baseUrl, ...credentials });
-    } catch (err) {
-      health = { ok: false, detail: err instanceof Error ? err.message : String(err) };
-    }
-  }
+  const health: AppConnectionSummary["health"] = connector ? await checkConnectionHealth(row, "background") : undefined;
   return {
     id: row.id,
     appType: row.appType,
@@ -156,7 +149,5 @@ connectionsRouter.post("/:id/test", async (req, res) => {
     res.status(400).json({ error: `Unknown connector "${row.appType}"` });
     return;
   }
-  const credentials = decryptSecret<Record<string, unknown>>(row.encryptedCredentials);
-  const result = await connector.healthCheck({ baseUrl: row.baseUrl, ...credentials });
-  res.json(result);
+  res.json(await checkConnectionHealth(row, "test"));
 });

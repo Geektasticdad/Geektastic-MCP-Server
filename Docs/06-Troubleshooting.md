@@ -34,14 +34,36 @@ this:
 
 ## A connection shows "Unavailable" / not Healthy
 
-The detail text next to the status **is** the actual error from Geektastic
-Realms (or a network failure reaching it) — read it first. Common causes:
-- Wrong **Base URL** — it should be the instance's root origin only, e.g.
-  `https://realms.example.com`, with **no** `/api` suffix.
-- Wrong or revoked **API key** — regenerate one from that world's "General API
-  Access" panel in Geektastic Realms and update the connection.
-- Geektastic Realms itself is down or unreachable from this server (network/
-  firewall issue between the two).
+The detail text next to the status **is** the actual error from the connected
+app (Geektastic Realms, Family Tree or Podcast Management), or the reason this
+server couldn't reach it. Read it first. Every failure is also in
+**Activity → Server Log** (admins) and the container's logs.
+
+If the app answered:
+- **401 / 403**: a wrong, revoked, expired or read-only API token. Issue a new
+  one in the app and update the connection.
+- **"returned a non-JSON response" / "an HTML page instead of JSON"**: the
+  **Base URL** points at the wrong site or path. It should be the app's root
+  origin only, e.g. `https://realms.example.com`, with **no** `/api` suffix.
+
+If the app couldn't be reached, the message says "unreachable at …" and names
+the cause:
+- **ENOTFOUND / EAI_AGAIN**: the host name doesn't resolve *from this server's
+  container*. Check the Base URL's spelling, and DNS inside the container.
+- **ECONNREFUSED**: nothing is listening at that address and port. Is the app
+  running? Did a redeploy change its port or IP? A Base URL pointing at a
+  container IP or an internal Docker host name breaks when the app's stack is
+  rebuilt; prefer its public URL or a stable host name.
+- **ECONNRESET / TLS handshake / certificate errors**: usually `http://` vs
+  `https://` against the wrong port, a reverse proxy dropping the request, or
+  a self-signed certificate.
+- **timed out**: no answer in 30 seconds. The host is down, or a firewall is
+  dropping traffic from this server.
+
+A quick check that the app is up: open `<Base URL>/api/v1/…` in a browser. A
+JSON `401` means the app is fine and the problem is between the two servers or
+the token. To test from inside this server's container:
+`docker exec <mcp-container> node -e "fetch('<Base URL>').then(r=>console.log(r.status),e=>console.log(e.cause))"`.
 
 Use the **Test** button on the connection to re-check without waiting for the
 next auto-refresh.
@@ -57,8 +79,8 @@ Check, in order:
 
 ## A tool call fails
 
-Check **Activity** for the exact error — it includes what Geektastic Realms itself
-returned (e.g. "entry not found", validation errors on a `custom_fields` value,
+Check **Activity** for the exact error — it includes what the connected app itself
+returned (or why it couldn't be reached) (e.g. "entry not found", validation errors on a `custom_fields` value,
 etc.), not just a generic failure. If the same call succeeds from the
 **Testing Playground** with the same inputs, the problem is specific to how the
 MCP client is constructing the call.
@@ -85,6 +107,8 @@ registration/consent again.
 ## Still stuck
 
 Check **Activity** for the relevant tool/timeframe first — most issues leave a
-clear error there. If you're the operator, server-side details beyond what's
-in Logs are in the container's stdout/stderr (see
-[Tech_Docs/08-Deployment.md](../Tech_Docs/08-Deployment.md)).
+clear error there. Admins also have **Activity → Server Log**: health
+checks, failed requests to connected apps, and failed calls, with the
+connection each was for. The same lines are in the container's stdout/stderr.
+Set `LOG_LEVEL=debug` to also log every successful request a connector makes
+(see [Tech_Docs/08-Deployment.md](../Tech_Docs/08-Deployment.md#logging)).

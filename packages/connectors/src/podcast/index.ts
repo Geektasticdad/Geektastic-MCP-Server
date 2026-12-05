@@ -78,6 +78,19 @@ const episodeFormat = z
       "guest → podcast-guest-production, cohost → podcast-cohost, fellowship → podcast-fellowship-faith.",
   );
 
+const customFields = z
+  .record(
+    z.string(),
+    z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]),
+  )
+  .optional()
+  .describe(
+    "Custom fields (Podcast Management v3.14.0+): an object of field key → value, with only the keys to change; " +
+      "null clears one. Keys, types, choices and which are required are in pm_list_lookups.custom_fields. Text, " +
+      "dates (YYYY-MM-DD), URLs, emails and phones are strings; a dropdown or radio is one of its choices; a " +
+      "checkbox is true/false; a checkbox group is a list of choices. Image fields can only be set in the app.",
+  );
+
 const episodeFields = z.object({
   episode_title: z.string().min(1).optional().describe("Must be unique across episodes."),
   episode_format: episodeFormat.nullable().optional(),
@@ -110,6 +123,7 @@ const episodeFields = z.object({
     .optional()
     .describe("Link this episode to a guest recording (pm_list_recordings); null unlinks it."),
   duration_seconds: z.coerce.number().int().min(0).nullable().optional().describe("Run time in seconds."),
+  custom_fields: customFields,
 });
 
 const seriesFields = z.object({
@@ -120,6 +134,7 @@ const seriesFields = z.object({
     .nullable()
     .optional()
     .describe("See pm_list_lookups.series_statuses. On create, defaults to 'Not Started'."),
+  custom_fields: customFields,
 });
 
 const otherLink = z.object({ label: z.string().optional(), url: z.string().url() });
@@ -133,7 +148,11 @@ const guestFields = z.object({
   status_ids: z
     .array(id)
     .optional()
-    .describe("Replaces ALL of the guest's statuses (pm_list_lookups.guest_statuses). On create, defaults to the first status."),
+    .describe(
+      "Replaces ALL of the guest's chosen statuses (pm_list_lookups.guest_statuses). On create, defaults to the " +
+        "first status that can be chosen. Pending Approval and Declined (system_key pending_approval / declined) " +
+        "can't be set here (422): they follow the guest's applications, so use pm_decide_guest_application.",
+    ),
   tag_ids: z.array(id).optional().describe("Replaces ALL of the guest's tags (pm_list_lookups.guest_tags)."),
   bible_verse: z.string().nullable().optional().describe("The guest's favorite verse."),
   has_topic: z.boolean().optional(),
@@ -160,6 +179,7 @@ const guestFields = z.object({
       `The guest profile's Research Notes field. ${richText} For a full podcast-guest-research brief, prefer ` +
         "pm_save_document (doc_type guest_research_brief) so earlier versions are kept.",
     ),
+  custom_fields: customFields,
 });
 
 const recordingFields = z.object({
@@ -180,6 +200,7 @@ const recordingFields = z.object({
       `The recording's Guest Interview Call Summary field. ${richText} If pm_get_recording shows ` +
         "interview_call_summary_edited_in_app: true, Jason edited it himself: ask before replacing it.",
     ),
+  custom_fields: customFields,
 });
 
 function toResult(data: unknown) {
@@ -235,9 +256,11 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_list_lookups",
-    "Ids and labels for episode statuses, guest statuses, guest tags, recording statuses, series statuses, " +
-      "production stages, guest workflow stages, email draft kinds, and the production document types. Use these " +
-      "ids in the other tools.",
+    "Ids and labels for episode statuses, guest statuses (with system_key for the ones the app manages: " +
+      "pending_approval, declined, no_response, on_hold), guest standings, guest tags, recording statuses, series " +
+      "statuses, production stages, guest workflow stages, email draft kinds, and the production document types; " +
+      "and custom_fields: each area's custom field definitions (key, label, type, required, choices). Use these " +
+      "ids and keys in the other tools.",
     z.object({}),
     (_i, cfg) => client(cfg).lookups(),
     { category: "Lookup" },
@@ -250,7 +273,8 @@ const tools: ToolDefinition[] = [
       "next step (`next.skill` is the podcast skill to run; `next.owner` is claude, jason, or none), blockers, and " +
       "days until publish (guest episodes on one merged track; `next2` is a second step when one is due, e.g. record " +
       "the episode and send the rundown); guests in progress (`guests.active`: each guest's workflow stage, from Accepted to " +
-      "Thanked, with the same next/blockers shape), pending intake, recordings without an episode; email drafts " +
+      "Thanked, with the same next/blockers shape), intake_pending (applications waiting for a decision, each with " +
+      "its guest_id), recordings without an episode; email drafts " +
       "waiting for Jason's review; series context-log gaps; and pending status suggestions. Start here for " +
       "'what needs my attention?'.",
     z.object({}),
@@ -297,7 +321,7 @@ const tools: ToolDefinition[] = [
   tool(
     "pm_get_episode",
     "One episode with its status, format, series, linked recording and guests, notes, Captivate fields (incl. " +
-      "shownotes, and `listen_url`: the episode's public page, filled once it's live), an index of its production documents (bodies via pm_get_document), `production` (derived stage, " +
+      "shownotes, and `listen_url`: the episode's public page, filled once it's live), custom_fields, an index of its production documents (bodies via pm_get_document), `production` (derived stage, " +
       "documents present, theology review result, next step with the skill to run, blockers), `guest_track` for a guest " +
       "episode (one track merging production with the guest's workflow, with next and next2), and any pending " +
       "`status_suggestions`.",
@@ -335,7 +359,7 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_get_series",
-    "One series with its description, episodes (in episode order), notes, and production document index.",
+    "One series with its description, custom_fields, episodes (in episode order), notes, and production document index.",
     z.object({ id }),
     (i, cfg) => client(cfg).getSeries(i.id),
   ),
@@ -364,23 +388,45 @@ const tools: ToolDefinition[] = [
   // --- Guests ----------------------------------------------------------------
   tool(
     "pm_list_guests",
-    "List guests by last name. Filter by text (name or email) or by status.",
-    z.object({ q: z.string().optional(), status_id: id.optional(), page, per_page: perPage }),
-    (i, cfg) => client(cfg).listGuests(i),
+    "List guests by last name, each with `standing` (approved, pending, declined) and `pending_applications`. " +
+      "Filter by text (name or email), status, standing, or pending_application (guests with an application " +
+      "waiting for a decision: the intake queue). Podcast Management v3.13.0+ for standing and pending_application.",
+    z.object({
+      q: z.string().optional(),
+      status_id: id.optional(),
+      standing: z
+        .array(z.enum(["approved", "pending", "declined"]))
+        .min(1)
+        .optional()
+        .describe("Only guests with one of these standings."),
+      pending_application: z.boolean().optional().describe("true: only guests with an application waiting for a decision."),
+      page,
+      per_page: perPage,
+    }),
+    (i, cfg) =>
+      client(cfg).listGuests({
+        ...i,
+        standing: i.standing?.join(","),
+        pending_application: i.pending_application ? 1 : undefined,
+      }),
   ),
   tool(
     "pm_get_guest",
     "One guest's full profile: contact info, links, favorite verse, faith journey, great_guest (their answer to " +
       "\"Why would you be a great guest on My Ministry Mission?\"), topic and product details, " +
-      "research notes, statuses, tags, recordings, notes, production document index, email drafts, and " +
-      "guest_stage (workflow stage for their latest recording, with the next step and blockers).",
+      "research notes, statuses, tags, custom_fields, recordings, notes, production document index, email drafts, " +
+      "guest_stage (workflow stage for their latest recording, with the next step and blockers), `standing` " +
+      "(approved, pending or declined, worked out from their applications, plus any standing_override and its note), " +
+      "and `applications`: each intake application with its id, form_name, decision (pending, approved, declined), " +
+      "decision_note, decided_at/by, and the answers as submitted (section, label, value).",
     z.object({ id }),
     (i, cfg) => client(cfg).getGuest(i.id),
   ),
   tool(
     "pm_create_guest",
-    "Create a guest. first_name, last_name, and email are required. To turn an intake submission into a guest, " +
-      "ask Jason to accept it in the app instead (that keeps the intake record linked).",
+    "Create a guest. first_name, last_name, and email are required (email must be unique: 409 if it's taken). " +
+      "Someone who applied through the intake form is already a guest (pm_list_guests with pending_application), " +
+      "so don't create them again. Required custom fields must be included.",
     guestFields.extend({
       first_name: z.string().min(1),
       last_name: z.string().min(1),
@@ -390,9 +436,30 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_update_guest",
-    "Change a guest. Only the fields you send change; status_ids, tag_ids, and other_links replace the whole list.",
+    "Change a guest. Only the fields you send change; status_ids, tag_ids, and other_links replace the whole list " +
+      "(Pending Approval and Declined are kept: they follow the guest's applications).",
     z.object({ id, changes: guestFields }),
     (i, cfg) => client(cfg).updateGuest(i.id, i.changes),
+  ),
+  tool(
+    "pm_decide_guest_application",
+    "Record Jason's decision on one of a guest's intake applications (ids from pm_get_guest's applications): " +
+      "approved, declined, or pending to reopen it, with an optional note. Takes back the statuses the previous " +
+      "decision added, adds this decision's (set per intake form), and recalculates the guest's standing. No " +
+      "email is sent: the decision email is sent from the guest page in the app. Only after Jason says which " +
+      "decision to make. Returns the guest. Podcast Management v3.13.0+.",
+    z.object({
+      guest_id: id,
+      application_id: id,
+      decision: z.enum(["approved", "declined", "pending"]),
+      note: z.string().optional().describe("Disposition note, kept in the guest's decision history."),
+    }),
+    (i, cfg) =>
+      client(cfg).decideGuestApplication(i.guest_id, i.application_id, {
+        decision: i.decision,
+        ...(i.note !== undefined ? { note: i.note } : {}),
+      }),
+    { category: "Guest", access: "write" },
   ),
 
   // --- Recordings --------------------------------------------------------------
@@ -410,7 +477,7 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_get_recording",
-    "One recording with its dates, status, guests, linked episode, interview call summary (and whether Jason " +
+    "One recording with its dates, status, guests, linked episode, custom_fields, interview call summary (and whether Jason " +
       "edited it in the app), notes, production document index, email drafts, and guest_stage (the primary " +
       "guest's workflow stage for this recording, with the next step and blockers).",
     z.object({ id }),
@@ -609,19 +676,25 @@ const tools: ToolDefinition[] = [
     { category: "Coverage", access: "write" },
   ),
 
-  // --- Intake submissions (read-only) -------------------------------------
+  // --- Intake submissions (read-only; deprecated in Podcast Management v3.13.0) ---
+  // Kept for the podcast-producer skill, which still calls these. Podcast
+  // Management will remove the endpoints once nothing uses them.
   tool(
     "pm_list_intake_submissions",
-    "Guest intake form submissions, newest first. Accepting or rejecting happens in the app, not here.",
+    "Deprecated: prefer pm_list_guests with pending_application, then pm_get_guest's applications. Guest " +
+      "intake applications, newest first, in the old submission shape. Since Podcast Management v3.13.0 every " +
+      "submission is already a guest: ids here are application ids, and each item has its guest_id. status " +
+      "accepted means approved, rejected means declined. To decide one, use pm_decide_guest_application.",
     z.object({ status: z.enum(["pending", "accepted", "rejected"]).optional(), page, per_page: perPage }),
     (i, cfg) => client(cfg).listIntakeSubmissions(i),
   ),
   tool(
     "pm_get_intake_submission",
-    "One intake submission with everything the applicant entered: great_guest (their answer to \"Why would you " +
-      "be a great guest on My Ministry Mission?\", often written like a bio), faith journey, favorite verse, topic, " +
-      "product, links. Podcast Management before v3.11.0 returns great_guest as `bio`. Good input for " +
-      "podcast-guest-research.",
+    "Deprecated: prefer pm_get_guest, whose applications hold the same answers. One intake application (by " +
+      "application id) with everything the applicant entered: great_guest (their answer to \"Why would you be a " +
+      "great guest on My Ministry Mission?\", often written like a bio), faith journey, favorite verse, topic, " +
+      "product, links, the guest_id it belongs to, and admin_notes (the decision note). Podcast Management before " +
+      "v3.11.0 returns great_guest as `bio`. Good input for podcast-guest-research.",
     z.object({ id }),
     (i, cfg) => client(cfg).getIntakeSubmission(i.id),
   ),

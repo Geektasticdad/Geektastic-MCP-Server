@@ -98,6 +98,7 @@ booting into a broken state.
 | `PORT` | no | positive int, default `8080` | HTTP listen port |
 | `NODE_ENV` | no | `development`\|`production`\|`test`, default `production` | standard Node env flag |
 | `TRUST_PROXY` | no | `"true"`/anything else → boolean, default `false` | see below |
+| `LOG_LEVEL` | no | `debug`\|`info`\|`warn`\|`error`, default `info` | how much the server logs; see [Logging](#logging) |
 
 ### `ADMIN_USERNAME`/`ADMIN_PASSWORD` — first run only
 
@@ -129,6 +130,48 @@ OAuth discovery URL and the `iss` parameter in the authorization response —
 if this doesn't match what MCP clients actually reach the server at, OAuth
 discovery and the `iss` check some clients perform will fail. Not used by the
 static-token (Claude Code CLI) path at all.
+
+## Logging
+
+The server writes one line per event to stdout/stderr (`docker logs`, or the
+container's log in Portainer), and keeps the last 500 lines in memory for the
+Web UI's **Activity → Server Log** (admins only; `GET /api/logs/server`). The
+in-memory copy starts empty after a restart. Lines look like:
+
+```
+2026-12-05T18:04:11.201Z WARN  [health] (Family Tree) Health check failed: Family Tree unreachable at https://tree.example.com (ECONNREFUSED 10.0.0.5:443: nothing is accepting connections there. Is the app running, and is the port in the base URL right?) app="Family Tree" baseUrl=https://tree.example.com ms=12 source=test
+```
+
+What's logged (`apps/server/src/logging/logger.ts`):
+
+| Scope | Level | When |
+|---|---|---|
+| `server` | info / error | startup; unhandled rejections and uncaught exceptions |
+| `health` | warn / info | a failed health check, and the recovery. Dashboard and Connections-page checks only log when the result changes, so polling doesn't flood the log; **Test now** always logs |
+| `upstream` | warn | a connector's request to its app got no response (with the network cause), or a 401, 403 or 5xx. During a health check these drop to debug, since the `health` line carries the same cause |
+| `upstream` | info | any other 4xx (e.g. a 404 for a wrong id, a 422 validation error) |
+| `upstream` | debug | every successful request (method, URL without query string, status, duration) |
+| `tool` / `prompt` | warn | a failed tool or prompt call (the same text as the Activity log) |
+
+Each entry carries the connection it was for (via `AsyncLocalStorage`, set
+around tool calls, prompt calls and health checks). Query strings are never
+logged, since searches can contain people's names; nor are tokens, credentials
+or tool arguments.
+
+### Upstream request errors
+
+Connector clients send every request through `upstreamJson()`
+(`packages/connectors/src/http.ts`), which:
+- applies a 30-second timeout (`UPSTREAM_TIMEOUT_MS`);
+- turns Node's opaque `TypeError: fetch failed` into the real cause (DNS
+  `ENOTFOUND`, `ECONNREFUSED`, `ECONNRESET`, TLS certificate errors, timeouts)
+  plus a hint, e.g. "Family Tree unreachable at https://… (ENOTFOUND …: the
+  host name doesn't resolve from the MCP server…)";
+- treats a 2xx response that isn't JSON (a login or proxy page) as a wrong base
+  URL, and shortens an HTML error page to its title.
+
+The same message reaches the connection's health detail, the tool result
+Claude sees, the Activity log, and the server log.
 
 ## Startup sequence
 

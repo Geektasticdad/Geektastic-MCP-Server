@@ -11,6 +11,7 @@ import {
 } from "@geektastic/connectors";
 import { logToolCall } from "../logging/toolCallLog.js";
 import { logPromptCall } from "../logging/promptCallLog.js";
+import { withLogContext } from "../logging/logger.js";
 
 /**
  * The release version from the repo-root package.json, reported to MCP clients.
@@ -74,7 +75,7 @@ export async function buildMcpServer(auth: McpAuthContext): Promise<McpServer> {
 
   const connections = await loadActiveConnections();
   for (const tool of aggregateTools(connections)) {
-    const { connectionId, definition } = tool;
+    const { connectionId, connectionName, definition } = tool;
     const { access } = describeTool(definition);
     server.registerTool(
       definition.name,
@@ -85,40 +86,41 @@ export async function buildMcpServer(auth: McpAuthContext): Promise<McpServer> {
         // "may be destructive" — an update can still overwrite data.
         annotations: access === "read" ? { readOnlyHint: true } : access === "delete" ? { destructiveHint: true } : {},
       },
-      async (args: unknown) => {
-        const started = Date.now();
-        try {
-          const connectionConfig = connections.find((c) => c.connectionId === connectionId)!.config;
-          const result = await definition.handler(args, connectionConfig);
-          await logToolCall({
-            mcpTokenId: auth.mcpTokenId,
-            oauthAccessTokenId: auth.oauthAccessTokenId,
-            connectionId,
-            toolName: definition.name,
-            status: result.isError ? "error" : "success",
-            durationMs: Date.now() - started,
-            errorSummary: result.isError ? result.content.map((c) => c.text).join("\n") : null,
-          });
-          return result;
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          await logToolCall({
-            mcpTokenId: auth.mcpTokenId,
-            oauthAccessTokenId: auth.oauthAccessTokenId,
-            connectionId,
-            toolName: definition.name,
-            status: "error",
-            durationMs: Date.now() - started,
-            errorSummary: message,
-          });
-          return { content: [{ type: "text" as const, text: message }], isError: true };
-        }
-      },
+      async (args: unknown) =>
+        withLogContext({ connectionId, connectionName, action: definition.name }, async () => {
+          const started = Date.now();
+          try {
+            const connectionConfig = connections.find((c) => c.connectionId === connectionId)!.config;
+            const result = await definition.handler(args, connectionConfig);
+            await logToolCall({
+              mcpTokenId: auth.mcpTokenId,
+              oauthAccessTokenId: auth.oauthAccessTokenId,
+              connectionId,
+              toolName: definition.name,
+              status: result.isError ? "error" : "success",
+              durationMs: Date.now() - started,
+              errorSummary: result.isError ? result.content.map((c) => c.text).join("\n") : null,
+            });
+            return result;
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            await logToolCall({
+              mcpTokenId: auth.mcpTokenId,
+              oauthAccessTokenId: auth.oauthAccessTokenId,
+              connectionId,
+              toolName: definition.name,
+              status: "error",
+              durationMs: Date.now() - started,
+              errorSummary: message,
+            });
+            return { content: [{ type: "text" as const, text: message }], isError: true };
+          }
+        }),
     );
   }
 
   for (const prompt of aggregatePrompts(connections)) {
-    const { connectionId, definition } = prompt;
+    const { connectionId, connectionName, definition } = prompt;
     server.registerPrompt(
       definition.name,
       {
@@ -126,42 +128,43 @@ export async function buildMcpServer(auth: McpAuthContext): Promise<McpServer> {
         description: definition.description,
         argsSchema: toPromptArgsShape(definition.arguments),
       },
-      async (rawArgs: unknown) => {
-        const started = Date.now();
-        try {
-          const connectionConfig = connections.find((c) => c.connectionId === connectionId)!.config;
-          const result = await definition.handler(cleanPromptArgs(rawArgs), connectionConfig);
-          await logPromptCall({
-            mcpTokenId: auth.mcpTokenId,
-            oauthAccessTokenId: auth.oauthAccessTokenId,
-            connectionId,
-            promptName: definition.name,
-            status: "success",
-            durationMs: Date.now() - started,
-          });
-          return {
-            description: result.description,
-            messages: result.messages.map((m) => ({
-              role: m.role,
-              content: { type: "text" as const, text: m.text },
-            })),
-          };
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          await logPromptCall({
-            mcpTokenId: auth.mcpTokenId,
-            oauthAccessTokenId: auth.oauthAccessTokenId,
-            connectionId,
-            promptName: definition.name,
-            status: "error",
-            durationMs: Date.now() - started,
-            errorSummary: message,
-          });
-          // Unlike ToolResult, GetPromptResult has no isError convention — let
-          // the SDK turn this into a proper JSON-RPC error response.
-          throw err;
-        }
-      },
+      async (rawArgs: unknown) =>
+        withLogContext({ connectionId, connectionName, action: definition.name }, async () => {
+          const started = Date.now();
+          try {
+            const connectionConfig = connections.find((c) => c.connectionId === connectionId)!.config;
+            const result = await definition.handler(cleanPromptArgs(rawArgs), connectionConfig);
+            await logPromptCall({
+              mcpTokenId: auth.mcpTokenId,
+              oauthAccessTokenId: auth.oauthAccessTokenId,
+              connectionId,
+              promptName: definition.name,
+              status: "success",
+              durationMs: Date.now() - started,
+            });
+            return {
+              description: result.description,
+              messages: result.messages.map((m) => ({
+                role: m.role,
+                content: { type: "text" as const, text: m.text },
+              })),
+            };
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            await logPromptCall({
+              mcpTokenId: auth.mcpTokenId,
+              oauthAccessTokenId: auth.oauthAccessTokenId,
+              connectionId,
+              promptName: definition.name,
+              status: "error",
+              durationMs: Date.now() - started,
+              errorSummary: message,
+            });
+            // Unlike ToolResult, GetPromptResult has no isError convention — let
+            // the SDK turn this into a proper JSON-RPC error response.
+            throw err;
+          }
+        }),
     );
   }
 

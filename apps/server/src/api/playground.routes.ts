@@ -6,6 +6,7 @@ import { loadActiveConnections } from "../connections/service.js";
 import { aggregatePrompts, aggregateTools, describePrompt } from "@geektastic/connectors";
 import { logToolCall } from "../logging/toolCallLog.js";
 import { logPromptCall } from "../logging/promptCallLog.js";
+import { withLogContext } from "../logging/logger.js";
 
 export const playgroundRouter = Router();
 playgroundRouter.use(requireAuth);
@@ -47,30 +48,40 @@ playgroundRouter.post("/invoke", requireCsrf, async (req, res) => {
     return;
   }
 
-  const started = Date.now();
-  try {
-    const result = await match.definition.handler(input, connections.find((c) => c.connectionId === connectionId)!.config);
-    await logToolCall({
-      mcpTokenId: null,
-      connectionId,
-      toolName,
-      status: result.isError ? "error" : "success",
-      durationMs: Date.now() - started,
-      errorSummary: result.isError ? result.content.map((c) => c.text).join("\n") : null,
-    });
-    res.json({ result });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await logToolCall({
-      mcpTokenId: null,
-      connectionId,
-      toolName,
-      status: "error",
-      durationMs: Date.now() - started,
-      errorSummary: message,
-    });
-    res.status(500).json({ error: message });
-  }
+  const ctx = {
+    connectionId,
+    connectionName: match.connectionName,
+    action: toolName,
+  };
+  await withLogContext(ctx, async () => {
+    const started = Date.now();
+    try {
+      const result = await match.definition.handler(
+        input,
+        connections.find((c) => c.connectionId === connectionId)!.config,
+      );
+      await logToolCall({
+        mcpTokenId: null,
+        connectionId,
+        toolName,
+        status: result.isError ? "error" : "success",
+        durationMs: Date.now() - started,
+        errorSummary: result.isError ? result.content.map((c) => c.text).join("\n") : null,
+      });
+      res.json({ result });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await logToolCall({
+        mcpTokenId: null,
+        connectionId,
+        toolName,
+        status: "error",
+        durationMs: Date.now() - started,
+        errorSummary: message,
+      });
+      res.status(500).json({ error: message });
+    }
+  });
 });
 
 // Prompts available to the playground: only enabled prompts on enabled connections.
@@ -112,27 +123,37 @@ playgroundRouter.post("/prompts/render", requireCsrf, async (req, res) => {
     return;
   }
 
-  const started = Date.now();
-  try {
-    const result = await match.definition.handler(args, connections.find((c) => c.connectionId === connectionId)!.config);
-    await logPromptCall({
-      mcpTokenId: null,
-      connectionId,
-      promptName,
-      status: "success",
-      durationMs: Date.now() - started,
-    });
-    res.json({ result });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await logPromptCall({
-      mcpTokenId: null,
-      connectionId,
-      promptName,
-      status: "error",
-      durationMs: Date.now() - started,
-      errorSummary: message,
-    });
-    res.status(500).json({ error: message });
-  }
+  const ctx = {
+    connectionId,
+    connectionName: match.connectionName,
+    action: promptName,
+  };
+  await withLogContext(ctx, async () => {
+    const started = Date.now();
+    try {
+      const result = await match.definition.handler(
+        args,
+        connections.find((c) => c.connectionId === connectionId)!.config,
+      );
+      await logPromptCall({
+        mcpTokenId: null,
+        connectionId,
+        promptName,
+        status: "success",
+        durationMs: Date.now() - started,
+      });
+      res.json({ result });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await logPromptCall({
+        mcpTokenId: null,
+        connectionId,
+        promptName,
+        status: "error",
+        durationMs: Date.now() - started,
+        errorSummary: message,
+      });
+      res.status(500).json({ error: message });
+    }
+  });
 });
