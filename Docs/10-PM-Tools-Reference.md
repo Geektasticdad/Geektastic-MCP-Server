@@ -93,11 +93,11 @@ Example: link episode 42 to recording 17 and schedule it.
 
 | Tool | What it does |
 |---|---|
-| `pm_list_guests` | List guests by last name, each with `standing` and `pending_applications`. Filters: `q` (name or email), `status_id`, `standing` (`approved`, `pending`, `declined`), `pending_application` (guests with an application waiting for a decision: the intake queue). |
-| `pm_get_guest` | Full profile: contact info, links, favorite verse, faith journey, topic and product details, research notes, statuses, tags, custom fields, recordings, notes, documents, email drafts, `guest_stage` (workflow stage, next step, blockers), `standing`, and `applications` (each with its form, decision, note and the answers as submitted). |
+| `pm_list_guests` | List guests by last name, each with `standing` and `pending_applications`. Filters: `q` (name or email), `status_id`, `standing` (`approved`, `pending`, `declined`), `pending_application` (guests with an application waiting for a decision: the intake queue), `form_id` (guests who applied through that intake form; Podcast Management v3.16.0+). |
+| `pm_get_guest` | Full profile: contact info, links, favorite verse, faith journey, topic and product details, research notes, statuses, tags, custom fields, recordings, notes, documents, email drafts, `guest_stage` (workflow stage, next step, blockers), `standing`, and `applications` (each with its form, `returning` when the person was already a guest when they applied, decision, note and the answers as submitted). |
 | `pm_create_guest` | Create a guest (`first_name`, `last_name`, `email` required). Intake applicants are already guests. |
 | `pm_update_guest` | Change any profile field. `status_ids`, `tag_ids`, and `other_links` replace the whole list. Pending Approval and Declined can't be set: they follow the guest's applications. |
-| `pm_decide_guest_application` | Approve, decline, or reopen (`pending`) one of a guest's applications, with an optional note. Updates the guest's statuses and standing. Sends no email. |
+| `pm_decide_guest_application` | Approve, decline, or reopen (`pending`) one of a guest's applications, with an optional note. Updates the guest's statuses and standing. Sends no email, and approving a returning application copies none of its answers onto the guest (do that on the guest page in the app). |
 
 **Standing** (Podcast Management v3.13.0+): every intake application is on a
 guest record. A guest is `approved` if any application is approved (or they

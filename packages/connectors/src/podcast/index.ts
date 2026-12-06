@@ -389,8 +389,9 @@ const tools: ToolDefinition[] = [
   tool(
     "pm_list_guests",
     "List guests by last name, each with `standing` (approved, pending, declined) and `pending_applications`. " +
-      "Filter by text (name or email), status, standing, or pending_application (guests with an application " +
-      "waiting for a decision: the intake queue). Podcast Management v3.13.0+ for standing and pending_application.",
+      "Filter by text (name or email), status, standing, pending_application (guests with an application " +
+      "waiting for a decision: the intake queue), or form_id (guests who applied through that intake form). " +
+      "Podcast Management v3.13.0+ for standing and pending_application, v3.16.0+ for form_id.",
     z.object({
       q: z.string().optional(),
       status_id: id.optional(),
@@ -400,6 +401,9 @@ const tools: ToolDefinition[] = [
         .optional()
         .describe("Only guests with one of these standings."),
       pending_application: z.boolean().optional().describe("true: only guests with an application waiting for a decision."),
+      form_id: id
+        .optional()
+        .describe("Only guests with an application from this intake form (form_id from pm_get_guest's applications)."),
       page,
       per_page: perPage,
     }),
@@ -417,8 +421,9 @@ const tools: ToolDefinition[] = [
       "research notes, statuses, tags, custom_fields, recordings, notes, production document index, email drafts, " +
       "guest_stage (workflow stage for their latest recording, with the next step and blockers), `standing` " +
       "(approved, pending or declined, worked out from their applications, plus any standing_override and its note), " +
-      "and `applications`: each intake application with its id, form_name, decision (pending, approved, declined), " +
-      "decision_note, decided_at/by, and the answers as submitted (section, label, value).",
+      "and `applications`: each intake application with its id, form_id, form_name, `returning` (true when the " +
+      "person was already a guest when they applied), decision (pending, approved, declined), decision_note, " +
+      "decided_at/by, and the answers as submitted (section, label, value).",
     z.object({ id }),
     (i, cfg) => client(cfg).getGuest(i.id),
   ),
@@ -447,7 +452,8 @@ const tools: ToolDefinition[] = [
       "approved, declined, or pending to reopen it, with an optional note. Takes back the statuses the previous " +
       "decision added, adds this decision's (set per intake form), and recalculates the guest's standing. No " +
       "email is sent: the decision email is sent from the guest page in the app. Only after Jason says which " +
-      "decision to make. Returns the guest. Podcast Management v3.13.0+.",
+      "decision to make. Approving a `returning` application here copies none of its answers onto the guest: " +
+      "to copy chosen answers, approve it on the guest page in the app. Returns the guest. Podcast Management v3.13.0+.",
     z.object({
       guest_id: id,
       application_id: id,

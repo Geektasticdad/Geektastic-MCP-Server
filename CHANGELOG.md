@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.2] - 2026-12-06
+
+### Changed
+- **Podcast Management v3.16–3.17 compatibility.** `pm_list_guests` has a `form_id` filter (guests who
+  applied through that intake form). `pm_get_guest` describes each application's new `returning` flag
+  (the person was already a guest when they applied). `pm_decide_guest_application` notes that approving
+  a returning application through the API copies none of its answers onto the guest; that's done on the
+  guest page. v3.17.0 (the recordings slide-over) changed no API.
+
 ## [1.15.1] - 2026-12-05
 
 ### Fixed
