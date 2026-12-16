@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.3] - 2026-12-16
+
+### Changed
+- **Podcast Management v3.25.0 compatibility (sponsors).** `pm_get_episode` and `pm_get_series` return a
+  `sponsors` list: each sponsor's name, link, product details, the read (`read_option` and `read_script`)
+  and `warnings` (episode cancelled or moved, no publish date). Contact details, price and audio files
+  are not included. The descriptions tell the skills to write the read in Jason's voice and credit the sponsor.
+
 ## [1.15.2] - 2026-12-06
 
 ### Changed

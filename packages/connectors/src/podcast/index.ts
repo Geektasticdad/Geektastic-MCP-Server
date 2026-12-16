@@ -324,7 +324,10 @@ const tools: ToolDefinition[] = [
       "shownotes, and `listen_url`: the episode's public page, filled once it's live), custom_fields, an index of its production documents (bodies via pm_get_document), `production` (derived stage, " +
       "documents present, theology review result, next step with the skill to run, blockers), `guest_track` for a guest " +
       "episode (one track merging production with the guest's workflow, with next and next2), and any pending " +
-      "`status_suggestions`.",
+      "`status_suggestions`. `sponsors` lists who has paid for or been approved to sponsor the episode (directly or through " +
+      "its series): name, link, product details, the read (`read_option` script, host or audio, and `read_script`) and " +
+      "`warnings` to check (episode cancelled or moved, no publish date). Work a sponsor's read into the narrative in " +
+      "Jason's voice and credit the sponsor in the publication outputs; never include a sponsor's contact details or price.",
     z.object({ id }),
     (i, cfg) => client(cfg).getEpisode(i.id),
   ),
@@ -359,7 +362,8 @@ const tools: ToolDefinition[] = [
   ),
   tool(
     "pm_get_series",
-    "One series with its description, custom_fields, episodes (in episode order), notes, and production document index.",
+    "One series with its description, custom_fields, episodes (in episode order), notes, production document index, " +
+      "and `sponsors` (who sponsors the whole series: name, link, product details, the read and any `warnings`).",
     z.object({ id }),
     (i, cfg) => client(cfg).getSeries(i.id),
   ),
