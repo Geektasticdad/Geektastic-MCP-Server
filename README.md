@@ -46,7 +46,7 @@ fix). Three connectors are implemented:
 - **Podcast Management**, against the app's `/api/v1/*` API (see `API.md` in
   `podcast-management-app`) — episodes, series, guests, recordings, notes,
   read-only guest intake submissions, and versioned production documents
-  (the podcast AI skills' saved outputs), plus the assembled series context
+  (the podcast AI skills' saved outputs), newsletter drafts, plus the assembled series context
   log. No delete tools. See [Docs/10-PM-Tools-Reference.md](Docs/10-PM-Tools-Reference.md).
 
 See **[Tech_Docs/07-Connector-SDK.md](Tech_Docs/07-Connector-SDK.md)** for how the

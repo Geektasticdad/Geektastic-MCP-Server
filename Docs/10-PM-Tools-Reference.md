@@ -21,7 +21,7 @@ An admin can enable or disable each tool individually under **Tools** (see
    You can also call `pm_get_me`.
 
 **What the API can't do:** delete episodes, series, guests, or recordings, or
-send email (deciding a guest application records the decision but never sends
+send email or newsletters (deciding a guest application records the decision but never sends
 the decision email). Those stay in the app on purpose.
 
 **Custom fields** (Podcast Management v3.14.0+): guests, recordings, episodes
@@ -164,6 +164,20 @@ edits it, and sends it. Sending marks the draft sent and logs it.
 | `pm_list_email_drafts` | Drafts without bodies. Filter: `status` (`draft`, `sent`, `discarded`), `guest_id`, `recording_id`. |
 | `pm_get_email_draft` | One draft with its body. |
 | `pm_list_email_templates` | Jason's saved email templates and the available merge tags, to start a draft from his own wording. |
+
+## Newsletters
+
+These need Podcast Management v4.7.0 or later. Claude drafts newsletters; Jason
+reviews, edits and sends them in the app's builder. No tool sends, schedules,
+publishes or deletes one. The token's user must be an admin or editor.
+
+| Tool | What it does |
+|---|---|
+| `pm_get_newsletter_material` | What to write from: categories with their starting blocks, latest and upcoming episodes, guests, yearly counts, recent newsletters and open drafts. |
+| `pm_list_newsletters` | Newsletters without their content. Filter: `status`, `category_id`. |
+| `pm_get_newsletter` | One newsletter with its blocks, `version`, `to_do` (what is missing before sending) and `review_url`. |
+| `pm_create_newsletter_draft` | Save a draft: `category`, `subject`, `preheader`, `blocks`, and optionally `issue_label` and `blog_title`. Invalid blocks are refused with every problem listed. |
+| `pm_update_newsletter_draft` | Change a draft. Needs the `version` just read, and is refused if the draft has changed since. `blocks` replaces the whole list. |
 
 ## Guest intake submissions (read-only, deprecated)
 

@@ -71,6 +71,28 @@ const docType = z
 const richText =
   "Plain text or Markdown is fine (converted to paragraphs); HTML is accepted and sanitized. null clears it.";
 
+/** Loose on purpose: the app checks every block and field, and names each problem. */
+const newsletterBlocks = z
+  .array(z.object({ type: z.string() }).passthrough())
+  .min(1)
+  .max(40)
+  .describe(
+    "The newsletter in order, each {type, ...fields}. Fields marked * are needed before sending. Rich text allows **bold**, " +
+      "*italic*, [words](https://...), blank lines and '- ' lists; everything else is one line. " +
+      "hero: title*, text (rich), image, alt, layout (auto|full|side; use side for square pictures). " +
+      "text: body* (rich), title, greeting (true adds 'Hi' and their first name). " +
+      "episode: title*, text* (rich), image*, url*, meta, label, button. " +
+      "guest: name*, text* (rich), image*, role, meta, label, button, url, link_text, link_url. " +
+      "guests: title, items* (up to 4: name*, text* (rich), image*, role, meta, button, url). " +
+      "scripture: quote* (rich, no quotation marks), ref*. " +
+      "upcoming: title, items* (up to 8: when*, title*, note). " +
+      "reading: title, items* (up to 10: ref*, note). " +
+      "numbers: title, items* (up to 3: number*, label*). " +
+      "image: image*, alt*, caption, url. " +
+      "cta: title*, button*, url*, text (rich). " +
+      "closing: text* (rich), blog_text (rich), sign_off, name, role.",
+  );
+
 const episodeFormat = z
   .enum(["solo", "series", "guest", "cohost", "fellowship"])
   .describe(
@@ -617,6 +639,75 @@ const tools: ToolDefinition[] = [
     z.object({}),
     (_i, cfg) => client(cfg).listEmailTemplates(),
     { category: "Email draft", access: "read" },
+  ),
+
+  // --- Newsletters (Podcast Management v4.7.0+) -------------------------------
+  tool(
+    "pm_get_newsletter_material",
+    "Everything to write a newsletter from; call it first. Returns the categories (each with its starting_blocks), the " +
+      "latest published episodes and the upcoming ones (title, meta line, artwork, link and summary, ready for an episode " +
+      "block), guests with their photo and latest episode, counts per year (episodes_published, guests_heard), recent " +
+      "newsletters with what they featured, and open drafts. Take episode numbers, dates, links, pictures and counts from " +
+      "here; never guess them. Episode artwork is square.",
+    z.object({}),
+    (_i, cfg) => client(cfg).newsletterMaterial(),
+    { category: "Newsletter", access: "read" },
+  ),
+  tool(
+    "pm_list_newsletters",
+    "Newsletters without their content, newest first. Filter by status (draft, scheduled, sending, sent, stopped) or " +
+      "category_id.",
+    z.object({
+      status: z.enum(["draft", "scheduled", "sending", "sent", "stopped"]).optional(),
+      category_id: id.optional(),
+      page,
+      per_page: perPage,
+    }),
+    (i, cfg) => client(cfg).listNewsletters(i),
+    { category: "Newsletter", access: "read" },
+  ),
+  tool(
+    "pm_get_newsletter",
+    "One newsletter with its blocks, its version (needed to change it), review_url, and to_do: what is still missing " +
+      "before it can be sent.",
+    z.object({ id }),
+    (i, cfg) => client(cfg).getNewsletter(i.id),
+    { category: "Newsletter", access: "read" },
+  ),
+  tool(
+    "pm_create_newsletter_draft",
+    "Save a newsletter draft for Jason to review. It is NEVER sent, scheduled or published from here: he edits and sends " +
+      "it in the app's builder (returns review_url). Send content as blocks; the app adds the logo, header, colors, fonts " +
+      "and footer, so don't send HTML or design. Invalid blocks are refused with a list of every problem: fix them and " +
+      "send again. Check to_do and warnings in the answer.",
+    z.object({
+      category: z.string().min(1).describe("An existing category's name, such as General Newsletter or Guest Newsletter."),
+      subject: z.string().min(1).max(200).describe("Aim for under 60 characters."),
+      preheader: z.string().max(255).describe("One short sentence shown after the subject in the inbox."),
+      issue_label: z.string().max(100).optional().describe("Such as December 2026."),
+      blog_title: z.string().max(200).optional().describe("Only when the blog post's title should differ from the banner's headline."),
+      blocks: newsletterBlocks,
+    }),
+    (i, cfg) => client(cfg).createNewsletterDraft(i),
+    { category: "Newsletter", access: "write" },
+  ),
+  tool(
+    "pm_update_newsletter_draft",
+    "Change a newsletter draft. Only drafts can be changed. Read it with pm_get_newsletter right before, and send that " +
+      "version: if Jason has saved changes since, this is refused so his work isn't overwritten. Send only the fields to " +
+      "change; blocks replaces the whole list, so include the blocks that stay the same exactly as they were read.",
+    z.object({
+      id,
+      version: z.coerce.number().int().positive().describe("The version pm_get_newsletter returned."),
+      category: z.string().min(1).optional(),
+      subject: z.string().min(1).max(200).optional(),
+      preheader: z.string().max(255).optional(),
+      issue_label: z.string().max(100).optional(),
+      blog_title: z.string().max(200).optional(),
+      blocks: newsletterBlocks.optional(),
+    }),
+    ({ id: newsletterId, ...changes }, cfg) => client(cfg).updateNewsletterDraft(newsletterId, changes),
+    { category: "Newsletter", access: "write" },
   ),
 
   // --- Coverage and themes --------------------------------------------------

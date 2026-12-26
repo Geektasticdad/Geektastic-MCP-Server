@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-26
+
+### Added
+- **Newsletter drafts (Podcast Management v4.7.0+).** `pm_get_newsletter_material` returns the episodes, guests,
+  dates and categories to write from; `pm_list_newsletters` and `pm_get_newsletter` read newsletters;
+  `pm_create_newsletter_draft` and `pm_update_newsletter_draft` save drafts for Jason to review. Content is
+  sent as blocks, which the app checks and styles. No tool sends, schedules, publishes or deletes a
+  newsletter, and an update is refused if the draft changed after it was read.
+
 ## [1.15.3] - 2026-12-16
 
 ### Changed

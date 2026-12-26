@@ -221,6 +221,28 @@ export class PodcastClient {
     return this.get("/email-templates");
   }
 
+  // --- Newsletters (Podcast Management v4.7.0+; drafts only, Jason reviews and sends in the app) ---
+
+  newsletterMaterial(): Promise<PmRecord> {
+    return this.get("/newsletters/material");
+  }
+
+  listNewsletters(params: Record<string, unknown>): Promise<PmList> {
+    return this.get("/newsletters", params);
+  }
+
+  getNewsletter(id: number): Promise<PmRecord> {
+    return this.get(`/newsletters/${id}`);
+  }
+
+  createNewsletterDraft(draft: Record<string, unknown>): Promise<PmRecord> {
+    return this.post("/newsletters", draft);
+  }
+
+  updateNewsletterDraft(id: number, changes: Record<string, unknown>): Promise<PmRecord> {
+    return this.patch(`/newsletters/${id}`, changes);
+  }
+
   // --- Coverage and themes -----------------------------------------------------------
 
   coverage(): Promise<PmRecord> {
