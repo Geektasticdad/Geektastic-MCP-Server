@@ -153,6 +153,7 @@ function AddConnectionForm({ onCancel }: { onCancel?: () => void }) {
               { id: "geektastic-realms", displayName: "Geektastic Realms" },
               { id: "family-tree", displayName: "Geektastic Family Tree" },
               { id: "podcast-management", displayName: "Podcast Management" },
+              { id: "mealie", displayName: "Mealie" },
             ]
           ).map((c) => (
             <option key={c.id} value={c.id}>

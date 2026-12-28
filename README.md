@@ -1,12 +1,12 @@
 # Geektastic MCP Server
 
 A self-hosted **MCP (Model Context Protocol) server** with a **Web management UI** that
-exposes the **Geektastic Realms** and **Geektastic Family Tree** applications to MCP
-clients (Claude Desktop/Code and others). Deploys as a Docker stack via **Portainer**,
+exposes the **Geektastic Realms**, **Geektastic Family Tree**, **Podcast Management** and
+**Mealie** applications to MCP clients (Claude Desktop/Code and others). Deploys as a Docker stack via **Portainer**,
 and is architected so additional applications can be plugged in over time.
 
 - **Integrations:** Geektastic Realms REST/HTTP API, Geektastic Family Tree JSON API,
-  My Ministry Mission Podcast Management JSON API
+  My Ministry Mission Podcast Management JSON API, Mealie API
 - **Stack:** TypeScript full-stack (Node + `@modelcontextprotocol/sdk` backend, React UI)
 - **MCP transport:** Streamable HTTP (remote clients, bearer-token auth)
 - **Storage:** PostgreSQL (Prisma ORM)
@@ -30,7 +30,7 @@ and data model, and **[ROADMAP.md](ROADMAP.md)** for what's planned next.
 
 Deployed and running (see [CHANGELOG.md](CHANGELOG.md) for the release history: the
 initial scaffold, OAuth 2.1 support for Claude Desktop/Claude.ai, and a CSRF/session
-fix). Three connectors are implemented:
+fix). Four connectors are implemented:
 - **Geektastic Realms**, against the real `/api/v1/*` API (see
   `geektastic-realms/Docs/API.md`) — 46 tools covering statblocks, campaigns
   (read + write), generic lore entries (any category, with custom fields),
@@ -48,6 +48,9 @@ fix). Three connectors are implemented:
   read-only guest intake submissions, and versioned production documents
   (the podcast AI skills' saved outputs), newsletter drafts, plus the assembled series context
   log. No delete tools. See [Docs/10-PM-Tools-Reference.md](Docs/10-PM-Tools-Reference.md).
+- **Mealie**, against its `/api/*` API (v3.33.0) — recipes (search, create, import from a
+  URL, update), meal plans, shopping lists, and food/unit/tag lookups. Recipes can't be
+  deleted. See [Docs/11-ML-Tools-Reference.md](Docs/11-ML-Tools-Reference.md).
 
 See **[Tech_Docs/07-Connector-SDK.md](Tech_Docs/07-Connector-SDK.md)** for how the
 connectors are built, and the tool references in [Docs](Docs/README.md) for the full

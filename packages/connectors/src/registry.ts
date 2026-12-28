@@ -2,12 +2,18 @@ import type { AppConnector, ConnectorConfig, PromptDefinition, ToolDefinition } 
 import { geektasticRealmsConnector } from "./geektastic/index.js";
 import { familyTreeConnector } from "./family-tree/index.js";
 import { podcastManagementConnector } from "./podcast/index.js";
+import { mealieConnector } from "./mealie/index.js";
 
 /**
  * All connectors known to this build. Add a new app here after implementing
  * `AppConnector` under packages/connectors/src/<app>/.
  */
-const CONNECTORS: AppConnector[] = [geektasticRealmsConnector, familyTreeConnector, podcastManagementConnector];
+const CONNECTORS: AppConnector[] = [
+  geektasticRealmsConnector,
+  familyTreeConnector,
+  podcastManagementConnector,
+  mealieConnector,
+];
 
 const connectorsById = new Map(CONNECTORS.map((c) => [c.id, c]));
 

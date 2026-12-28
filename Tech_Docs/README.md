@@ -32,8 +32,8 @@ planned next, [`../ROADMAP.md`](../ROADMAP.md).
 - **Single deployable:** one Node container serves the React UI (static build),
   the `/api` management REST API, and the `/mcp` MCP endpoint, all on one port
   (8080). Paired with a Postgres container. See [Deployment](08-Deployment.md).
-- **Pluggable connectors:** three today (`geektastic-realms`, `family-tree`,
-  `podcast-management`); a new application = a new module implementing
+- **Pluggable connectors:** four today (`geektastic-realms`, `family-tree`,
+  `podcast-management`, `mealie`); a new application = a new module implementing
   `AppConnector` — see [Connector SDK](07-Connector-SDK.md).
 - **Two auth systems, deliberately separate:** session-cookie auth for the Web
   UI (`/api/*`), and bearer-token auth for `/mcp` (either a static
@@ -49,4 +49,4 @@ authoritative than this prose:
   found and fixed post-scaffold.
 - `apps/server/prisma/schema.prisma` — the real data model.
 - `packages/connectors/src/<connector>/index.ts` (`geektastic`, `family-tree`,
-  `podcast`) — each connector's real tool catalog.
+  `podcast`, `mealie`) — each connector's real tool catalog.

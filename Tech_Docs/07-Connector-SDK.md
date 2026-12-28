@@ -1,12 +1,11 @@
 # Connector SDK
 
 `packages/connectors` defines the abstraction that lets this server expose
-tools and prompts from more than one backend application. Three connectors
+tools and prompts from more than one backend application. Four connectors
 exist today: **Geektastic Realms** (`src/geektastic/`), **Geektastic
-Family Tree** (`src/family-tree/`), and **Podcast Management**
-(`src/podcast/`) — this doc focuses on the first, which has both tools and
-(as of Phase 8) prompts; Family Tree and Podcast Management contribute
-tools only. Family Tree's specifics are in its own section at the end.
+Family Tree** (`src/family-tree/`), **Podcast Management**
+(`src/podcast/`), and **Mealie** (`src/mealie/`) — this doc focuses on the first, which has both tools and
+(as of Phase 8) prompts. Family Tree's specifics are in its own section at the end.
 
 ## The `AppConnector` interface (`src/types.ts`)
 
@@ -99,7 +98,12 @@ MCP spec treats as possibly destructive — an update can still overwrite data.
 ## The registry (`src/registry.ts`)
 
 ```ts
-const CONNECTORS: AppConnector[] = [geektasticRealmsConnector, familyTreeConnector, podcastManagementConnector];
+const CONNECTORS: AppConnector[] = [
+  geektasticRealmsConnector,
+  familyTreeConnector,
+  podcastManagementConnector,
+  mealieConnector,
+];
 ```
 
 `getConnector(appType)` / `listConnectors()` — a flat, hardcoded array.
@@ -124,15 +128,17 @@ collision case.
    too if the app has DM/user-facing workflows worth templating — it's
    optional, so a tools-only connector like `family-tree` can skip it.
 2. Register it in `CONNECTORS` in `src/registry.ts`.
-3. Nothing else changes — the Web UI's connection pages (with their Tools and Prompts tabs), token
+3. For a Base URL + API key form, add the app to `BASE_URL_APIKEY_CONNECTORS` in
+   `apps/web/src/connectorFields.ts`.
+4. Nothing else changes — the Web UI's connection pages (with their Tools and Prompts tabs), token
    auth, tool/prompt-call logging, and the `/mcp` endpoint all work
    automatically once a connector is registered, because they only ever go
    through `getConnector()`/`listConnectors()`/`aggregateTools()`/
    `aggregatePrompts()`.
 
 A connector's `configSchema` drives what the Web UI's "Add connection" form
-needs — `apps/web/src/pages/Connections.tsx` special-cases known connectors
-(`geektastic-realms`, `family-tree`, `podcast-management`) with a dedicated Base URL + API key form;
+needs — `apps/web/src/connectorFields.ts` lists the known connectors
+(`geektastic-realms`, `family-tree`, `podcast-management`, `mealie`) with a dedicated Base URL + API key form;
 any other `appType` falls back to a raw JSON textarea for `config`. A more
 polished UI would render fields from `configSchema` generically, but that
 isn't built yet.

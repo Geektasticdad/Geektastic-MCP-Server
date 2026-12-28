@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
+### Added
+- **Mealie connector.** Connect a self-hosted Mealie (v3.33.0) with its URL and an API token. 22 `ml_` tools:
+  search, read, create, update and import recipes; read and change the meal plan; read, add to and check off
+  shopping lists, including adding a recipe's ingredients; and look up categories, tags, tools, foods, units
+  and cookbooks. Ingredients are written as plain text and linked to Mealie's foods where they match. No tool
+  deletes a recipe. Setup and tool list: Docs/11-ML-Tools-Reference.md.
+
 ## [1.16.0] - 2026-12-26
 
 ### Added

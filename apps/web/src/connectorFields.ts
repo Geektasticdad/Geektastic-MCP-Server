@@ -22,6 +22,12 @@ export const BASE_URL_APIKEY_CONNECTORS: Record<
       "Root URL of your Podcast Management app — no `/api` suffix, that's added automatically. Create the token under Admin → Settings → API Access.",
     apiKeyPlaceholder: "pma_...",
   },
+  mealie: {
+    baseUrlPlaceholder: "https://recipes.example.com",
+    baseUrlHint:
+      "Root URL of your Mealie instance — no `/api` suffix, that's added automatically. Create the token in Mealie under your profile → API Tokens (/user/profile/api-tokens).",
+    apiKeyPlaceholder: "eyJ...",
+  },
 };
 
 export const inputClass = "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white";

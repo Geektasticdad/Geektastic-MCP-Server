@@ -16,6 +16,7 @@ export type { ToolMeta } from "./toolMeta.js";
 export { geektasticRealmsConnector } from "./geektastic/index.js";
 export { familyTreeConnector } from "./family-tree/index.js";
 export { podcastManagementConnector } from "./podcast/index.js";
+export { mealieConnector } from "./mealie/index.js";
 export {
   setUpstreamLogger,
   describeNetworkError,

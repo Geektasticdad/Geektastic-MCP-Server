@@ -35,7 +35,7 @@ this:
 ## A connection shows "Unavailable" / not Healthy
 
 The detail text next to the status **is** the actual error from the connected
-app (Geektastic Realms, Family Tree or Podcast Management), or the reason this
+app (Geektastic Realms, Family Tree, Podcast Management or Mealie), or the reason this
 server couldn't reach it. Read it first. Every failure is also in
 **Activity → Server Log** (admins) and the container's logs.
 

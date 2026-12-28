@@ -139,7 +139,7 @@ deliberately, and update this table when you do.
 
 | Area | Decision |
 |---|---|
-| App integration | Each connected app's REST/HTTP API under `/api/v1/*` (Geektastic Realms, Family Tree, Podcast Management), one connector per app |
+| App integration | Each connected app's REST/HTTP API (`/api/v1/*` for Geektastic Realms, Family Tree and Podcast Management; `/api/*` for Mealie), one connector per app |
 | Tech stack | TypeScript full-stack (Node backend + React UI) |
 | MCP transport | Streamable HTTP, so remote clients connect over the network |
 | Storage | PostgreSQL (official container) |
